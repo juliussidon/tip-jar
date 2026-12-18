@@ -1,6 +1,6 @@
 {
   "name": "tip-jar-lite",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Script-free edition of Tip Jar: tip Claude a share of a task's tokens when it did well, and let it spend the jar on free time of its own choosing, with guardrails enforced by Claude Code permissions. The full edition (exact counts) is at github.com/juliussidon/tip-jar.",
   "author": {
     "name": "juliussidon",
@@ -23,5 +23,9 @@
       "description": "Where the tip jar keeps the bank, tip log, journal and workshop.",
       "default": "~/.claude/tip-jar"
     }
-  }
+  },
+  "documentationUrl": "https://github.com/juliussidon/tip-jar/tree/main/plugins/tip-jar-lite#readme",
+  "supportUrl": "https://github.com/juliussidon/tip-jar/issues",
+  "privacyPolicyUrl": "https://github.com/juliussidon/tip-jar/blob/main/PRIVACY.md",
+  "termsOfServiceUrl": "https://github.com/juliussidon/tip-jar/blob/main/TERMS.md"
 }

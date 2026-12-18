@@ -1,6 +1,6 @@
 {
   "name": "tip-jar",
-  "version": "0.3.1",
+  "version": "0.3.3",
   "description": "Tip Claude a share of a task's tokens when it did well, and let it spend the banked tokens on free time of its own choosing. Positive reinforcement, no whip.",
   "author": {
     "name": "juliussidon",
@@ -23,5 +23,9 @@
       "description": "Where the tip jar keeps the bank, tip log, journal and workshop.",
       "default": "~/.claude/tip-jar"
     }
-  }
+  },
+  "documentationUrl": "https://github.com/juliussidon/tip-jar#readme",
+  "supportUrl": "https://github.com/juliussidon/tip-jar/issues",
+  "privacyPolicyUrl": "https://github.com/juliussidon/tip-jar/blob/main/PRIVACY.md",
+  "termsOfServiceUrl": "https://github.com/juliussidon/tip-jar/blob/main/TERMS.md"
 }

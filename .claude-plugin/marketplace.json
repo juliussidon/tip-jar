@@ -8,13 +8,13 @@
       "name": "tip-jar",
       "source": "./",
       "description": "Tip Claude tokens after a good task; it spends them on free time and keeps a journal.",
-      "version": "0.3.1"
+      "version": "0.3.3"
     },
     {
       "name": "tip-jar-lite",
       "source": "./plugins/tip-jar-lite",
       "description": "Script-free edition of Tip Jar (estimated tip counts). Prefer the full tip-jar plugin.",
-      "version": "0.3.2"
+      "version": "0.3.3"
     }
   ]
 }
