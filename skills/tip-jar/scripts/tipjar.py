@@ -5,8 +5,8 @@ Subcommands (all print JSON to stdout):
   count      [--session ID] [--transcript PATH] [--list K] [--pick 1,3]
   deposit    AMOUNT --task-tokens N --percent P [--summary S] [--note N]
   balance
-  config     [--level L] [--min-balance N] [--max-usd F|none] [--protect P ...] [--model M|none]
-  free-time  [--budget N] [--force] [--preview]
+  config     [--level L [--i-understand]] [--min-balance N] [--max-usd F|none] [--protect P ...] [--model M|none]
+  free-time  [--budget N] [--force] [--preview] [--confirm-free-reign]
 
 Data lives in the folder given with --jar (before the subcommand), or in
 ~/.claude/tip-jar. Nothing else configures where it lives.
@@ -316,9 +316,29 @@ def cmd_balance(a):
     })
 
 
+FREE_REIGN_WARNING = (
+    "\u26a0 This can change your system. At the Free reign level, an unattended Claude session may "
+    "install software, run any program and create files anywhere on this computer. Every action outside "
+    "the jar is checked by Claude Code's auto-mode safety check, and secrets, Claude's configuration, the "
+    "Tip Jar itself and your protected folders are blocked. But no safeguard is perfect: a change can still "
+    "be unwanted, hard to undo, or break something. Use it only with a current backup, and read the "
+    "'Changes outside the jar' section of every journal entry afterwards."
+)
+
+
 def cmd_config(a):
     cfg = load_config()
     if a.level:
+        if a.level == "free" and LEVEL_ALIASES.get(cfg.get("level"), cfg.get("level")) != "free" \
+                and not a.i_understand:
+            out({"status": "needs_acknowledgement", "level": "free", "warning": FREE_REIGN_WARNING,
+                 "how": "Show the warning to the user and ask them to confirm. Only if they explicitly "
+                        "agree, run config again with --level free --i-understand."})
+            return
+        if a.level == "free" and a.i_understand:
+            cfg["free_reign_acknowledged"] = now()
+        elif a.level != "free":
+            cfg.pop("free_reign_acknowledged", None)  # leaving Free reign: ask again next time
         cfg["level"] = a.level
     if a.min_balance is not None:
         cfg["min_balance"] = max(0, a.min_balance)
@@ -494,6 +514,16 @@ def cmd_free_time(a):
              "missing": cfg["min_balance"] - balance,
              "why": "A free-time session costs roughly 10-15k tokens before any work starts (loading Claude Code itself)."})
         return
+    if level == "free" and not a.preview:
+        if not cfg.get("free_reign_acknowledged"):
+            fail("Free reign was never acknowledged in setup. Run /tip-jar setup first.",
+                 warning=FREE_REIGN_WARNING)
+        if not a.confirm_free_reign:
+            out({"status": "needs_confirmation", "level": "Free reign", "budget": budget,
+                 "warning": FREE_REIGN_WARNING,
+                 "how": "Show the warning and ask the user to confirm this session. Only if they "
+                        "explicitly agree, run free-time again with --confirm-free-reign."})
+            return
     settings = level_settings(level, cfg)
     prompt = render_prompt(level, cfg, budget, balance)
     claude = shutil.which("claude")
@@ -507,6 +537,7 @@ def cmd_free_time(a):
         cmd += ["--max-budget-usd", str(cfg["max_usd"])]
     if a.preview:
         out({"level": LEVELS[level]["title"], "permission_mode": LEVELS[level]["mode"],
+             "warning": FREE_REIGN_WARNING if level == "free" else None,
              "budget": budget, "command": cmd, "cwd": jar_home(), "settings": settings,
              "prompt": prompt})
         return
@@ -595,12 +626,16 @@ def main():
     g.add_argument("--model")
     g.add_argument("--protect", nargs="*")
     g.add_argument("--timeout-minutes", type=int)
+    g.add_argument("--i-understand", action="store_true",
+                   help="acknowledge the Free reign warning (only after the user explicitly agreed)")
     g.set_defaults(fn=cmd_config)
 
     f = sub.add_parser("free-time", help="run a free-time session")
     f.add_argument("--budget", type=int)
     f.add_argument("--force", action="store_true", help="start even below the minimum balance")
     f.add_argument("--preview", action="store_true", help="show the prompt and rules, run nothing")
+    f.add_argument("--confirm-free-reign", action="store_true",
+                   help="the user confirmed this Free reign session (ask every time)")
     f.set_defaults(fn=cmd_free_time)
 
     a = p.parse_args()

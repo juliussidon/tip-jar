@@ -70,6 +70,9 @@ At **every** level these are blocked outright by Claude Code: secrets (SSH and c
 
 Honest limits: the file-tool rules are enforced, but a shell command or a program can technically reach further than its pattern. That's why the shell is restricted to Python/Node at Standard and goes through Claude Code's auto-mode safety check from Workshop up. Free reign trusts that check plus the rules. Have a backup if you use it. A hard cost ceiling per session (`--max-budget-usd`) can be set in setup.
 
+> [!WARNING]
+> **Free reign can change your system.** An unattended Claude session may install software, run any program and create files anywhere on your computer. Each action is checked by Claude Code's auto-mode safety check, and secrets, Claude's configuration, the Tip Jar and your protected folders are blocked, but no safeguard is perfect. Tip Jar therefore asks twice: once when you choose Free reign in setup (an explicit "I understand"), and again before **every** Free reign session. The script enforces both, so the skill can't skip them. Keep a current backup.
+
 **Minimum balance:** starting a session costs roughly 10–15k tokens before any work happens, so free time waits until the jar holds at least 20,000 tokens (configurable). `free-time now` skips the wait.
 
 ## How tokens are counted

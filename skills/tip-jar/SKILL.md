@@ -53,10 +53,11 @@ Pick the mode from the first word of the arguments: nothing → **Tip**, `pick` 
 
 Free time runs as a **separate Claude Code session** that the script starts in the jar folder. Its permissions are set by the level the user chose in setup, and Claude Code enforces them. You don't do the free time in this conversation. You start it and report back.
 
-1. `preview`: run `tipjar free-time --preview`. Show the level, the permission rules (allow/deny) and the full `prompt` (the exact text the free-time session receives), then stop.
+1. `preview`: run `tipjar free-time --preview`. Show the level, the permission rules (allow/deny) and the full `prompt` (the exact text the free-time session receives), then stop. If `warning` is set, show it first, as a quote.
 2. Otherwise run `tipjar free-time [--budget <amount>] [--force if "now" was given]` with a Bash timeout of 600000 ms. For budgets over 80,000 tokens, use `run_in_background` and wait for the notification.
    - `status: "saving"`: the jar is below the minimum. Say how much is missing and why (startup costs about 10–15k tokens). Mention that `/tip-jar free-time now` starts anyway. Stop.
    - `status: "empty"`: say so kindly and stop.
+   - `status: "needs_confirmation"` (Free reign, every session): show the `warning` word for word as a quote (it starts with **⚠ This can change your system**), plus the budget. Then ask with AskUserQuestion: **"Start this Free reign session?"** (header `Confirm`). Options: `Yes, start Free reign` ("I have a backup and accept the risk") and `No, don't start` (description: "Nothing is spent. Choose another level with /tip-jar setup."). Only if the user picks `Yes, start Free reign`, run the same command again with `--confirm-free-reign`. Never add that flag on your own, and never carry a confirmation over from an earlier session or message.
 3. When it finishes, read the journal entries it lists. Then tell the user in a few lines: what that session chose and made (in your own words; it's another session of you, so don't claim to remember doing it), where it is, the measured tokens spent and the balance left. If `denied_actions` isn't empty, say what was blocked. Mention `resume_hint` for anyone who wants to see the whole session.
 4. If the status is `problem`, show `stderr` and `claude_said` briefly.
 
@@ -72,8 +73,12 @@ Free time runs as a **separate Claude Code session** that the script starts in t
    - **"Minimum jar balance before free time starts?"** (header `Minimum`): `20,000 (Recommended)`, `50,000`, `100,000`.
    - **"Hard cost ceiling per free-time session?"** (header `Ceiling`): `$1`, `$3`, `No ceiling`. This is the API-equivalent cost, enforced by Claude Code with `--max-budget-usd`.
    - **"Folders free time must never touch?"** (header `Protect`): `None beyond the defaults` and `Add folders` (the user types paths in "Other", separated by `;`). Secrets, Claude's config and the Tip Jar itself are always protected.
-3. For **Workshop** or **Free reign**, explain in two or three plain sentences what that allows and what stays blocked. For Free reign, recommend having a backup. Then confirm with one more AskUserQuestion before saving.
-4. Save: `tipjar config --level <quiet|standard|workshop|free> --min-balance <n> --max-usd <amount|none> [--protect "<path1>" "<path2>"]`. Confirm in one or two lines and mention `/tip-jar free-time preview`.
+3. For **Workshop**, explain in two or three plain sentences what that allows and what stays blocked, then confirm with one more AskUserQuestion before saving.
+4. Save: `tipjar config --level <quiet|standard|workshop|free> --min-balance <n> --max-usd <amount|none> [--protect "<path1>" "<path2>"]`.
+   - **Free reign** answers `status: "needs_acknowledgement"` with a `warning`. Show it word for word as a quote (it starts with **⚠ This can change your system**). Then ask with AskUserQuestion: **"Enable Free reign?"** (header `Free reign`). Options: `I understand, enable it` ("I have a current backup and accept that this session may change my system") and `No, pick another level`.
+   - Only after `I understand, enable it`, run the same command again with `--i-understand`. Never add that flag on your own.
+   - Tell the user that every Free reign session will still ask for its own confirmation.
+5. Confirm in one or two lines and mention `/tip-jar free-time preview`.
 
 ## Balance (`balance`)
 
