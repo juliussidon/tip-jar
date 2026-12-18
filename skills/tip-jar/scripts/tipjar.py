@@ -73,7 +73,16 @@ def prompt_text(content):
     return None
 
 
+def local_time(stamp):
+    try:
+        t = dt.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        return t.astimezone().replace(microsecond=0).isoformat()
+    except Exception:
+        return stamp
+
+
 def clean_preview(text, limit=160):
+    text = re.sub(r"<command-message>.*?</command-message>", " ", text, flags=re.S)
     text = re.sub(r"<command-name>/?([^<]*)</command-name>", r"/\1 ", text)
     text = re.sub(r"<[^>]+>", " ", text)
     text = re.sub(r"\s+", " ", text).strip()
@@ -141,7 +150,7 @@ def summarize(group):
     counted = t["input"] + t["cache_creation"] + t["output"]
     return {
         "prompt": group["preview"],
-        "started": group["started"],
+        "started": local_time(group["started"]) if group["started"] else None,
         "api_calls": len(group["usage"]),
         "tokens": counted,
         "breakdown": t,
