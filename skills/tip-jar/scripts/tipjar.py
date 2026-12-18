@@ -8,7 +8,8 @@ Subcommands (all print JSON to stdout):
   config     [--level L] [--min-balance N] [--max-usd F|none] [--protect P ...] [--model M|none]
   free-time  [--budget N] [--force] [--preview]
 
-Data lives in $TIP_JAR_HOME, or ~/.claude/tip-jar if that is not set.
+Data lives in the folder given with --jar (before the subcommand), or in
+~/.claude/tip-jar. Nothing else configures where it lives.
 Only the Python standard library is used.
 """
 import argparse
@@ -34,13 +35,16 @@ HOME = os.path.expanduser("~")
 
 # ---------------------------------------------------------------- paths
 
+JAR_OVERRIDE = None  # set from --jar
+
+
 def claude_home():
-    return os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude")
+    return os.path.join(HOME, ".claude")
 
 
 def jar_home():
     home = os.path.normpath(os.path.expanduser(
-        os.environ.get("TIP_JAR_HOME") or os.path.join(claude_home(), "tip-jar")))
+        JAR_OVERRIDE or os.path.join(claude_home(), "tip-jar")))
     for sub in ("journal", "workshop", ".free-time"):
         os.makedirs(os.path.join(home, sub), exist_ok=True)
     return home
@@ -563,6 +567,7 @@ def cmd_free_time(a):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--jar", default="", help="jar folder (default ~/.claude/tip-jar)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     c = sub.add_parser("count", help="tokens used by the last task(s)")
@@ -599,6 +604,11 @@ def main():
     f.set_defaults(fn=cmd_free_time)
 
     a = p.parse_args()
+    global JAR_OVERRIDE
+    jar = (a.jar or "").strip()
+    # An unset plugin option can arrive empty or as the literal placeholder.
+    if jar and "${" not in jar and "user_config" not in jar:
+        JAR_OVERRIDE = jar
     if getattr(a, "level", None):
         a.level = LEVEL_ALIASES.get(a.level, a.level)
     a.fn(a)

@@ -75,11 +75,7 @@ The skill pre-approves only Read, Grep and Glob. The first time it runs its scri
 
 ## Where the jar lives
 
-By default the jar lives in `~/.claude/tip-jar/`. Set `TIP_JAR_HOME` to put it somewhere else, for example in your `~/.claude/settings.json`:
-
-```json
-{ "env": { "TIP_JAR_HOME": "/path/to/your/jar" } }
-```
+By default the jar lives in `~/.claude/tip-jar/`. To put it somewhere else, set the plugin's **Jar folder** option with `/plugin configure tip-jar@tip-jar`. If you installed the skill by hand, change the `--jar` value in `SKILL.md`.
 
 ```
 jar/

@@ -19,12 +19,12 @@ Arguments: `$ARGUMENTS`
 Every step uses one stdlib-only script. Use the first command that works on this machine and keep using it:
 
 ```
-py -3 "${CLAUDE_SKILL_DIR}/scripts/tipjar.py" <subcommand>     # Windows
-python3 "${CLAUDE_SKILL_DIR}/scripts/tipjar.py" <subcommand>   # macOS / Linux
-python "${CLAUDE_SKILL_DIR}/scripts/tipjar.py" <subcommand>
+py -3 "${CLAUDE_SKILL_DIR}/scripts/tipjar.py" --jar "${user_config.jar_dir}" <subcommand>     # Windows
+python3 "${CLAUDE_SKILL_DIR}/scripts/tipjar.py" --jar "${user_config.jar_dir}" <subcommand>   # macOS / Linux
+python "${CLAUDE_SKILL_DIR}/scripts/tipjar.py" --jar "${user_config.jar_dir}" <subcommand>
 ```
 
-Below, that command is written as `tipjar`. Every subcommand prints JSON. The session id is `${CLAUDE_SESSION_ID}`. If it shows up unreplaced (as literal text), leave out `--session`; the script then falls back to the newest transcript.
+Below, that command (including `--jar`) is written as `tipjar`. Always pass `--jar` exactly as shown: it is the jar folder the user configured for the plugin, and the script falls back to `~/.claude/tip-jar` when it is empty or appears unreplaced. Every subcommand prints JSON. The session id is `${CLAUDE_SESSION_ID}`. If it shows up unreplaced (as literal text), leave out `--session`; the script then falls back to the newest transcript.
 
 Pick the mode from the first word of the arguments: nothing → **Tip**, `pick` → **Pick**, `free-time` → **Free time**, `setup` → **Setup**, `balance` → **Balance**.
 
