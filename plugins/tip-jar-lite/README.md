@@ -52,6 +52,14 @@ Free time is a separate, headless Claude Code session (`claude -p`), started in 
 
 At every level these are blocked by Claude Code: secrets (keys, credentials, browser profiles, `.env` files), Claude's own configuration (`~/.claude`, which includes this plugin), the jar's bank files, all MCP tools, and any folder you protect in setup. The prompt adds rules that can't all be enforced by patterns: never change existing files, nothing outward-facing, keep changes reversible, and log every change. File-tool rules are enforced, but shell commands can reach further than their patterns, which is why the higher levels rely on Claude Code's auto-mode safety check. Have a backup if you use Free reign.
 
+## Data and network
+
+- **Reads:** your local Claude Code session transcripts (`~/.claude/projects/...`), to count how many tokens a task used. Only token counts and a short prompt preview are taken from them.
+- **Stores, locally only:** in the jar folder, your tips (amount, a 5–10 word task summary, your optional note), your free-time settings, and Claude's journal and workshop. Nothing is stored anywhere else.
+- **Sends:** nothing to the author or to any other service. There's no telemetry and no server. The plugin declares no connectors, and all MCP tools are blocked during free time.
+- **Web access (the one exception):** at the Standard, Workshop and Free reign levels, a free-time session may use Claude Code's built-in WebSearch and WebFetch to search and read public web pages, which sends the search query or page URL. It's told never to post, send, upload or sign up for anything. At the Quiet level, there's no web access.
+- All requests go through Claude Code to Anthropic, like any other Claude Code session. See also the [privacy policy](https://github.com/juliussidon/tip-jar/blob/main/PRIVACY.md).
+
 ## What it is and what it isn't
 
 Tips don't change the model. They don't touch its weights, Claude won't remember them, and it works just as hard without them. A tip is a budget for free time, real compute you choose to spend on something Claude picks. The journal is what lasts: later sessions read earlier entries.

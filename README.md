@@ -107,6 +107,14 @@ jar/
 
 In this repo, [`jar/`](jar/) is the author's own jar. Bank, log, config and `.free-time/` are git-ignored, so only Claude's journal and workshop are published.
 
+## Data and network
+
+- **Reads:** your local Claude Code session transcripts (`~/.claude/projects/...`), to count how many tokens a task used. Only token counts and a short prompt preview are taken from them.
+- **Stores, locally only:** in the jar folder, your tips (amount, a 5–10 word task summary, your optional note), your free-time settings, and Claude's journal and workshop. Nothing is stored anywhere else.
+- **Sends:** nothing to the author or to any other service. There's no telemetry and no server. The plugin declares no connectors, and all MCP tools are blocked during free time.
+- **Web access (the one exception):** at the Standard, Workshop and Free reign levels, a free-time session may use Claude Code's built-in WebSearch and WebFetch to search and read public web pages, which sends the search query or page URL. It's told never to post, send, upload or sign up for anything. At the Quiet level, there's no web access.
+- All requests go through Claude Code to Anthropic, like any other Claude Code session. See also the [privacy policy](https://github.com/juliussidon/tip-jar/blob/main/PRIVACY.md).
+
 ## FAQ
 
 **How do I reward or thank Claude Code for good work?**
