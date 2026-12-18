@@ -1,6 +1,6 @@
 {
   "name": "tip-jar-lite",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Minimal, code-free Tip Jar: tip Claude a share of a task's tokens when it did well, and let it spend the jar on free time for writing and thinking, saved to a journal in the plugin's own data folder.",
   "author": {
     "name": "juliussidon",

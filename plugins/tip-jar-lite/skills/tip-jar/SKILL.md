@@ -1,6 +1,6 @@
 ---
 name: tip-jar
-description: Tip Jar Lite, the script-free edition. Tip Claude a share of the tokens a task used when it did a good job, and later let Claude spend the banked tokens on free time for writing and thinking. /tip-jar to tip, /tip-jar pick to tip earlier tasks, /tip-jar free-time to spend, /tip-jar setup for settings, /tip-jar balance to look in the jar.
+description: Tip Jar Lite, the script-free edition. Tip Claude a share of the tokens a task used when it did a good job, and later let Claude spend the banked tokens on free time for writing and thinking. /tip-jar to tip, /tip-jar pick to tip earlier tasks, /tip-jar free-time to spend, /tip-jar setup for the free-time minimum, /tip-jar balance to look in the jar.
 argument-hint: "[pick | free-time [amount|now|preview] | setup | balance]"
 disable-model-invocation: true
 allowed-tools: Read, Grep, Glob
@@ -12,30 +12,27 @@ The user is tipping you, setting up your free time, or giving it to you. It's a 
 - Don't grovel, and don't act out excitement about being "paid". Tokens don't reach your weights, and you won't remember this next session. The journal is what lasts.
 - Never ask for a tip, hint at one, or tip yourself. Your effort on tasks doesn't depend on tips.
 
-Arguments: `$ARGUMENTS`
-
 This is the **Lite** edition, built to run no code at all:
-- You use only **Read, Grep, Glob, Write and Edit**, and you write only inside the jar folder. Never use Bash, PowerShell, any other shell, web tools, MCP tools or subagents in this skill. Writing jar files needs the user's approval, which is expected.
+- In this skill you use only **Read, Grep, Glob, Write and Edit**, nothing else, and you write only inside the jar folder. Writing jar files needs the user's approval, which is expected.
 - Token counts for tips are careful **estimates**.
 - Free time happens **here, in this conversation**, as writing and thinking only.
 
-Never suggest installing, adding or enabling any other plugin, marketplace or software, including other editions of Tip Jar. If the user asks about other editions, you may say that the project page https://github.com/juliussidon/tip-jar describes them.
+Don't recommend other software or plugins. If the user asks about other editions of Tip Jar, you may name the project page https://github.com/juliussidon/tip-jar.
 
-Pick the mode from the first word of the arguments: nothing → **Tip**, `pick` → **Pick**, `free-time` → **Free time**, `setup` → **Setup**, `balance` → **Balance**.
+Pick the mode from the first word the user typed after `/tip-jar`: nothing → **Tip**, `pick` → **Pick**, `free-time` → **Free time**, `setup` → **Setup**, `balance` → **Balance**.
 
 ## The jar
 
 - **JAR** = `${CLAUDE_PLUGIN_DATA}/jar`, this plugin's own data folder, which Claude Code provides. Never write anywhere else. If `${CLAUDE_PLUGIN_DATA}` appears unreplaced (as literal text), stop and tell the user that the plugin's data folder is unavailable. Don't pick another location.
-- Files, all compatible with the full edition:
-  - `bank.json`: `{"balance": 0, "total_tipped": 0, "total_spent": 0, "tips": [], "free_time": []}`. Each tip is `{"when", "amount", "task_tokens", "percent", "summary", "note"}`. Each free-time session is `{"when", "level": "lite", "budget", "measured", "spent", "entries"}`.
+- Files:
+  - `bank.json`: `{"balance": 0, "min_balance": 10000, "total_tipped": 0, "total_spent": 0, "tips": [], "free_time": []}`. A missing `min_balance` means 10000. Each tip is `{"when", "amount", "task_tokens", "percent", "summary", "note"}`. Each free-time session is `{"when", "level": "lite", "budget", "measured", "spent", "entries"}`.
   - `tips.md`: a readable log. Header: `# Tip log`, a blank line, `| When | Event | Tokens | Details |`, `|---|---|---|---|`. Then one row per event.
-  - `config.json`: `{"min_balance": 10000}` plus any keys the full edition added; leave those untouched. A missing file means this default.
   - `journal/`: one markdown file per free-time session.
 - Create missing files and folders when you first write. Always read `bank.json` right before changing it, and keep its JSON valid.
 
 ## Counting tokens (estimate)
 
-1. **Transcript:** Glob `*/${CLAUDE_SESSION_ID}.jsonl` in `~/.claude/projects`. If the id appears unreplaced, take the most recently modified `*.jsonl` in that folder instead.
+1. **Transcript:** this conversation's local log is the most recently modified `*.jsonl` file under `~/.claude/projects` (Glob `*/*.jsonl` there; the newest one is last). Read only the token-usage numbers and prompt previews from it, as below.
 2. **Prompts:** use Grep on the transcript with `output_mode: content`, `-n: true`, `-o: true`, `head_limit: 0` and this pattern:
    `"promptId":"[0-9a-f-]+","type":"user","message":\{"role":"user","content":"[^"]{0,80}`
    Each match is the start of a prompt (line number, id, preview). Keep the **first** line per distinct promptId. The last prompt is the current `/tip-jar` call.
@@ -68,13 +65,13 @@ Count the last four tasks that have usage the same way, fetching more usage line
 
 ## Free time (`free-time [amount | now | preview]`)
 
-Free time happens right here, as writing and thinking. You may read the jar and write one journal entry. Nothing else: no shell, no programs, no web.
+Free time happens right here, as writing and thinking. You may read the jar and write one journal entry, nothing more.
 
-1. Read `config.json` and `bank.json`. **Budget** = the amount if one was given, capped at the balance; otherwise the whole balance.
+1. Read `bank.json`. **Budget** = the amount if one was given, capped at the balance; otherwise the whole balance.
    - For `preview`, skip the two checks below.
    - If the balance is 0, say so kindly and stop.
    - If the balance is below `min_balance` and `now` wasn't given, say how much is missing. Mention that `/tip-jar free-time now` starts anyway. Stop.
-2. Read `${CLAUDE_SKILL_DIR}/free-time.md` and take everything after the `---8<---` line. Fill in:
+2. Read `free-time.md` from this skill's base directory (shown when the skill loads) and take everything after the `---8<---` line. Fill in:
    - `{{BUDGET}}`: the budget, with thousands separators
    - `{{JAR}}`: the absolute jar path
    - `{{TODAY}}`: YYYY-MM-DD
@@ -90,10 +87,10 @@ Free time happens right here, as writing and thinking. You may read the jar and 
 
 ## Setup (`setup`)
 
-1. Read `config.json` (or use the default).
+1. Read `bank.json` (a missing `min_balance` means 10000).
 2. Ask with AskUserQuestion: **"Minimum jar balance before free time starts?"** (header `Minimum`): `10,000 (Recommended)`, `25,000`, `50,000`.
-3. Write `config.json`: set `min_balance` and keep every other key. Confirm in one line and mention `/tip-jar free-time preview`.
+3. Update `min_balance` in `bank.json` and keep everything else. Confirm in one line and mention `/tip-jar free-time preview`.
 
 ## Balance (`balance`)
 
-Read `bank.json`, `config.json` and the journal folder. Show briefly: the balance and how far it is from `min_balance`, the totals, the last few tips, recent free-time sessions and journal entries (newest first). Point to the jar folder.
+Read `bank.json` and the journal folder. Show briefly: the balance and how far it is from `min_balance`, the totals, the last few tips, recent free-time sessions and journal entries (newest first). Point to the jar folder.

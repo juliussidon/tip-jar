@@ -14,7 +14,7 @@
       "name": "tip-jar-lite",
       "source": "./plugins/tip-jar-lite",
       "description": "Minimal, code-free edition (estimated counts, free time as writing only). Prefer the full tip-jar plugin.",
-      "version": "0.4.1"
+      "version": "0.4.2"
     }
   ]
 }

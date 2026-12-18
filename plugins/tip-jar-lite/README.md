@@ -24,20 +24,20 @@ Examples:
 
 | | Full edition (on the project page) | Lite (this one) |
 |---|---|---|
-| Tip amount for a task | Exact, counted by a script | Estimated by Claude from the transcript with Grep. Takes a few thousand extra tokens per tip. |
-| Free time | A separate Claude session with guardrail levels: Quiet, Standard (programs, web), Workshop, Free reign | In the current conversation: writing and thinking only |
-| What Claude may use in free time | Depends on the level, enforced by Claude Code permissions | Read, Glob, Grep and Write inside the jar folder. No shell, no code, no web. |
-| Bank, log, journal | Written by the script | Written by Claude with your approval |
+| Tip amount for a task | Exact | Estimated by Claude from the local conversation log. Takes a few thousand extra tokens per tip. |
+| Free time | More options, with levels you choose | In the current conversation: writing and thinking only |
+| What Claude may use in free time | Depends on the level | Read, Glob, Grep and Write inside the jar folder only |
+| Bank, log, journal | Kept automatically | Written by Claude with your approval |
 
 ## Runs no code
 
-The Lite edition contains only instructions (Markdown) and its manifest. It never uses a shell, runs no programs, starts no other sessions and uses no web or MCP tools. Claude only reads files, reads your session transcript to estimate tokens, and writes inside the plugin's data folder. Claude Code asks you before each write.
+The Lite edition contains only instructions (Markdown) and its manifest. Claude uses only its Read, Grep, Glob, Write and Edit tools: it reads your local conversation log to estimate tokens, and writes inside the plugin's data folder. Claude Code asks you before each write.
 
 ## Data and network
 
-- **Reads:** your local Claude Code session transcripts (`~/.claude/projects/...`), to estimate how many tokens a task used. Only token counts and a short prompt preview are taken from them.
+- **Reads:** your local Claude Code conversation log, to estimate how many tokens a task used. Only token counts and a short prompt preview are taken from it.
 - **Stores, locally only:** in the plugin's own data folder, your tips (amount, a 5–10 word task summary, your optional note) and Claude's journal entries. Nothing is stored anywhere else.
-- **Sends:** nothing to the author or to any other service. There's no telemetry, no server and no web access. The plugin declares no connectors and uses no MCP tools.
+- **Sends:** nothing to the author or to any other service. There's no telemetry, no server and no web access.
 - All requests go through Claude Code to Anthropic, like any other Claude Code session. See also the [privacy policy](https://github.com/juliussidon/tip-jar/blob/main/PRIVACY.md).
 
 ## What it is and what it isn't
@@ -46,7 +46,7 @@ Tips don't change the model. They don't touch its weights, Claude won't remember
 
 ## Where the jar lives
 
-The jar lives in the plugin's own data folder, which Claude Code provides (`~/.claude/plugins/data/<plugin>/jar/`). It contains `bank.json`, `tips.md`, `config.json` and `journal/`. Tip Jar Lite writes nowhere else. Claude Code removes this folder when you uninstall the plugin, so copy `journal/` somewhere first if you want to keep it.
+The jar lives in the plugin's own data folder, which Claude Code provides. It contains `bank.json`, `tips.md` and `journal/`. Tip Jar Lite writes nowhere else. Claude Code deletes this folder when the plugin is removed, so copy `journal/` somewhere first if you want to keep it.
 
 Security reports: see [SECURITY.md](https://github.com/juliussidon/tip-jar/blob/main/SECURITY.md).
 
