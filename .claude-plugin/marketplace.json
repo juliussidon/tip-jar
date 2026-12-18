@@ -1,0 +1,12 @@
+{
+  "name": "tip-jar",
+  "owner": { "name": "juliussidon" },
+  "plugins": [
+    {
+      "name": "tip-jar",
+      "source": "./",
+      "description": "Tip Claude tokens after a good task; it spends them on free time and keeps a journal.",
+      "version": "0.1.0"
+    }
+  ]
+}

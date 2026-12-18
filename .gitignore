@@ -1,0 +1,6 @@
+# Private bits of the jar: only the journal is published
+jar/bank.json
+jar/bank.json.tmp
+jar/tips.md
+__pycache__/
+*.pyc
