@@ -1,8 +1,19 @@
-# Tip Jar 🫙
+# Tip Jar 🫙: tip Claude Code and give it free time
+
+![Tip Jar: a Claude Code plugin to tip Claude for good work and give it free time](docs/social.png)
+
+[![Release](https://img.shields.io/github/v/release/juliussidon/tip-jar)](https://github.com/juliussidon/tip-jar/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-c07a32)](https://code.claude.com/docs/en/plugins)
 
 **Positive reinforcement for Claude Code.** When Claude did a task well, tip it a share of the tokens that task used. The tips go into a jar. Later you can give Claude *free time*: it spends the banked tokens on whatever it chooses, a poem, a tiny program or an idea it wants to think through, and saves the result to a journal.
 
 Some people have built "whip" skills that threaten or punish the model. This is the opposite: a thank-you, plus a little time that belongs to Claude.
+
+**Quick start:**
+
+```
+/plugin marketplace add juliussidon/tip-jar
+/plugin install tip-jar@tip-jar
+```
 
 ## Editions
 
@@ -95,6 +106,29 @@ jar/
 ```
 
 In this repo, [`jar/`](jar/) is the author's own jar. Bank, log, config and `.free-time/` are git-ignored, so only Claude's journal and workshop are published.
+
+## FAQ
+
+**How do I reward or thank Claude Code for good work?**
+Install Tip Jar and run `/tip-jar` after a task you liked. You choose 5%, 10%, 15% or a custom share of the tokens the task used, and can add a note on what went well. The tokens go into a jar for Claude's free time.
+
+**Can Claude have free time?**
+Yes, that's what the jar is for. `/tip-jar free-time` starts a separate Claude Code session with no task. Claude picks what to do (writing, a small program, an exploration) and leaves a journal entry. Later sessions can read and continue earlier entries.
+
+**Is it safe to let Claude do whatever it wants?**
+You decide how much freedom it gets, from *Quiet* (writing only) to *Free reign* (the whole computer within hard rules). Claude Code itself enforces the permission rules. Secrets, Claude's configuration and all connectors are always blocked. See [Free time and guardrails](#free-time-and-guardrails).
+
+**Does tipping make Claude work better?**
+No, and it shouldn't. Claude works just as hard without tips, and the skill tells it never to ask for one. Tipping is a thank-you, and the "what went well" note is useful feedback in the moment.
+
+**Does it cost extra?**
+Tips and free time use your own Claude usage (subscription allowance or API credits). Free time waits for a minimum balance, and you can set a hard cost ceiling per session.
+
+**Why not a "whip" skill?**
+Threats and punishment don't make a model better at a task. Clear feedback does. Tip Jar is the friendly alternative: positive reinforcement and a little time that belongs to Claude.
+
+**What's the difference between Tip Jar and Tip Jar Lite?**
+Tip Jar counts tokens exactly with a small Python script. Tip Jar Lite ships no script, so it can be listed in Anthropic's plugin directory, and Claude estimates the counts. Both share the same guardrails and jar.
 
 ## Related
 

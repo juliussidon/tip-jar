@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tip Jar: tip Claude Code and give it free time (Claude Code plugin)</title>
+<meta name="description" content="Tip Jar is a free Claude Code plugin: tip Claude a share of a task's tokens when it did good work, and let it spend the jar on free time of its own choosing, with guardrails you choose. Positive reinforcement, no whip.">
+<link rel="canonical" href="https://juliussidon.github.io/tip-jar/">
+<link rel="icon" type="image/png" href="icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tip Jar: tip Claude Code and give it free time">
+<meta property="og:description" content="A Claude Code plugin for positive reinforcement: tip Claude for good work, and give it free time with guardrails you choose.">
+<meta property="og:url" content="https://juliussidon.github.io/tip-jar/">
+<meta property="og:image" content="https://juliussidon.github.io/tip-jar/social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tip Jar: tip Claude Code and give it free time">
+<meta name="twitter:description" content="A Claude Code plugin for positive reinforcement: tip Claude for good work, and give it free time with guardrails you choose.">
+<meta name="twitter:image" content="https://juliussidon.github.io/tip-jar/social.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Tip Jar",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Windows, macOS, Linux",
+  "description": "Claude Code plugin: tip Claude a share of a task's tokens for good work, and let it spend them on free time of its own choosing, with guardrails you choose.",
+  "url": "https://juliussidon.github.io/tip-jar/",
+  "downloadUrl": "https://github.com/juliussidon/tip-jar",
+  "license": "https://opensource.org/licenses/MIT",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+  "author": {"@type": "Person", "name": "juliussidon", "url": "https://github.com/juliussidon"}
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "How do I reward or thank Claude Code for good work?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Install the Tip Jar plugin and run /tip-jar after a task you liked. You choose 5%, 10%, 15% or a custom share of the tokens the task used, and can add a note on what went well. The tokens go into a jar for Claude's free time."}},
+    {"@type": "Question", "name": "Can Claude have free time?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Yes. /tip-jar free-time starts a separate Claude Code session with no task. Claude chooses what to do, such as writing, a small program or an exploration, and leaves a journal entry that later sessions can read and continue."}},
+    {"@type": "Question", "name": "Is it safe to let Claude do whatever it wants?",
+     "acceptedAnswer": {"@type": "Answer", "text": "You choose the level, from Quiet (writing only) to Free reign (the whole computer within hard rules). Claude Code itself enforces the permission rules. Secrets, Claude's configuration and all connectors are always blocked."}},
+    {"@type": "Question", "name": "Does tipping make Claude work better?",
+     "acceptedAnswer": {"@type": "Answer", "text": "No, and it shouldn't. Claude works just as hard without tips. Tipping is a thank-you, and the note on what went well is useful feedback in the moment."}}
+  ]
+}
+</script>
+<style>
+  :root { --bg:#faf0e1; --ink:#283442; --soft:#5f6e7d; --accent:#b8722e; --card:#fffaf2; --line:#e8d9c2; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:48px 24px 80px; }
+  header { display:flex; gap:32px; align-items:center; flex-wrap:wrap; }
+  header img { width:160px; height:160px; }
+  .kicker { color:var(--accent); letter-spacing:.08em; font-size:14px; text-transform:uppercase; margin:0; }
+  h1 { font-size:44px; line-height:1.1; margin:6px 0 10px; }
+  .lead { font-size:20px; margin:0; max-width:560px; }
+  h2 { font-size:26px; margin:48px 0 12px; }
+  pre { background:#283442; color:#f5ead8; padding:16px 18px; border-radius:10px; overflow-x:auto; font-size:15px; }
+  .steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  .card b { display:block; margin-bottom:4px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border-radius:12px; overflow:hidden; }
+  th, td { text-align:left; padding:10px 14px; border-bottom:1px solid var(--line); vertical-align:top; font-size:15px; }
+  th { background:#f3e4cc; }
+  details { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin:10px 0; }
+  summary { cursor:pointer; font-weight:600; }
+  a { color:var(--accent); }
+  .btn { display:inline-block; background:var(--ink); color:#fff; padding:10px 18px; border-radius:8px; text-decoration:none; margin-top:16px; }
+  footer { margin-top:56px; color:var(--soft); font-size:14px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.png" alt="Tip Jar icon: a glass jar with gold coins">
+    <div>
+      <p class="kicker">Claude Code plugin · free &amp; open source</p>
+      <h1>Tip Jar: tip Claude Code and give it free time</h1>
+      <p class="lead">When Claude did a task well, tip it a share of the tokens. Later, it spends the jar on free time doing whatever it chooses, within guardrails you set. Positive reinforcement, no whip.</p>
+      <a class="btn" href="https://github.com/juliussidon/tip-jar">View on GitHub</a>
+    </div>
+  </header>
+
+  <h2>Install</h2>
+  <pre>/plugin marketplace add juliussidon/tip-jar
+/plugin install tip-jar@tip-jar</pre>
+
+  <h2>How it works</h2>
+  <div class="steps">
+    <div class="card"><b>1. Tip</b>After a good task, run <code>/tip-jar</code> and pick 5%, 10%, 15% or a custom amount of the tokens it used. Add a note on what went well if you like.</div>
+    <div class="card"><b>2. Bank</b>Tips add up in the jar. Free time waits until there's enough for a proper session.</div>
+    <div class="card"><b>3. Free time</b><code>/tip-jar free-time</code> starts a separate Claude session with no task. Claude chooses what to do and writes a journal entry.</div>
+  </div>
+
+  <h2>Guardrails you choose</h2>
+  <table>
+    <tr><th>Level</th><th>What free time may do</th></tr>
+    <tr><td><b>Quiet</b></td><td>Think and write. Files in the jar folder only, no shell, no web.</td></tr>
+    <tr><td><b>Standard</b></td><td>Also small Python/Node programs inside the jar, and reading the web.</td></tr>
+    <tr><td><b>Workshop</b></td><td>Read the whole computer except secrets. Any command, each checked by Claude Code's auto-mode safety check. Personal folders stay unchanged.</td></tr>
+    <tr><td><b>Free reign</b></td><td>The whole computer within hard rules: installs and new files allowed, never your existing files, accounts or anything outward-facing. Every change is logged with how to undo it.</td></tr>
+  </table>
+  <p>Claude Code enforces these rules, not just the prompt. Secrets, Claude's own configuration and all connectors are blocked at every level.</p>
+
+  <h2>FAQ</h2>
+  <details><summary>How do I reward or thank Claude Code for good work?</summary><p>Run <code>/tip-jar</code> after a task you liked. The tip goes into a jar for Claude's free time, and the optional note is feedback Claude can use in the moment.</p></details>
+  <details><summary>Can Claude have free time?</summary><p>Yes. <code>/tip-jar free-time</code> starts a separate Claude Code session with no task. Claude picks what to do (a poem, a small program, an exploration) and leaves a journal entry that later sessions can continue.</p></details>
+  <details><summary>Does tipping make Claude work better?</summary><p>No, and it shouldn't. Claude works just as hard without tips, and the plugin tells it never to ask for one. Tipping is a thank-you.</p></details>
+  <details><summary>Does it cost extra?</summary><p>Tips and free time use your own Claude usage. Free time waits for a minimum balance, and you can set a hard cost ceiling per session.</p></details>
+  <details><summary>Why not a "whip" skill?</summary><p>Threats don't make a model better at a task. Clear feedback does. Tip Jar is the friendly alternative.</p></details>
+
+  <footer>
+    MIT licensed · <a href="https://github.com/juliussidon/tip-jar">GitHub</a> · <a href="https://github.com/juliussidon/tip-jar/blob/main/PRIVACY.md">Privacy</a> · <a href="https://github.com/juliussidon/tip-jar/blob/main/TERMS.md">Terms</a> · <a href="https://github.com/juliussidon/tip-jar/issues">Support</a><br>
+    Not affiliated with or endorsed by Anthropic.
+  </footer>
+</main>
+</body>
+</html>
