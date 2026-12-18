@@ -35,7 +35,7 @@ From the plugin directory, or:
 | | Full edition (recommended) | Lite (this one) |
 |---|---|---|
 | Tip amount for a task | Exact, counted by a script | Estimated by Claude from the transcript with Grep. Takes a few thousand extra tokens per tip. |
-| Free-time guardrails | Enforced by Claude Code permissions | The same. The level rules ship as JSON files in [`levels/`](skills/tip-jar/levels/). |
+| Free-time guardrails | Enforced by Claude Code permissions | The same. The level rules are in [`levels.md`](skills/tip-jar/levels.md), and the skill turns them into the session's settings file. |
 | Free-time spend | Exact | Exact, from the session's reported usage |
 | Bank, log, journal | Written by the script | Written by Claude with your approval |
 

@@ -66,9 +66,13 @@ Count the last four tasks that have usage the same way, fetching more usage line
 Free time runs as a **separate Claude Code session** in the jar folder, with the permission rules of the chosen level, enforced by Claude Code. You prepare it, start it and report back. You don't do the free time in this conversation.
 
 1. Read `config.json` and `bank.json`. **Budget** = the amount if one was given, capped at the balance; otherwise the whole balance.
+   - For `preview`, skip the two checks below: a preview always works, even with an empty jar (budget = balance).
    - If the balance is 0, say so kindly and stop.
    - If the balance is below `min_balance` and `now` wasn't given, say how much is missing and why: starting a session costs roughly 10–15k tokens before any work. Mention that `/tip-jar free-time now` starts anyway. Stop.
-2. **Permission settings:** start from `${CLAUDE_SKILL_DIR}/levels/<level>.json`.
+2. **Permission settings:** read `${CLAUDE_SKILL_DIR}/levels.md`. Build `{"permissions": {"allow": [...], "deny": [...]}}`:
+   - `allow`: the level's allow list.
+   - `deny`: the "Always denied" list plus the level's additional deny list.
+   - Copy every rule exactly as written, and don't add or drop any.
    - For each folder in `protect`, add `Read(<rule-path>/**)` and `Edit(<rule-path>/**)` to `deny`. Write rule paths as `~/...` under the home folder, or as `//c/...` for other absolute Windows paths (drive letter lowercase) and `//...` for absolute Unix paths.
    - At the workshop level, if JAR lies inside one of the personal folders in its `Edit(~/...)` deny rules, remove that one rule.
    - Write the result to `JAR/.free-time/settings.json`.

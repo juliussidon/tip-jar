@@ -14,7 +14,7 @@
       "name": "tip-jar-lite",
       "source": "./plugins/tip-jar-lite",
       "description": "Script-free edition of Tip Jar (estimated tip counts). Prefer the full tip-jar plugin.",
-      "version": "0.3.1"
+      "version": "0.3.2"
     }
   ]
 }
