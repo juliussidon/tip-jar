@@ -9,8 +9,12 @@ Some people have built "whip" skills that threaten or punish the model. This is 
 | Command | What happens |
 |---|---|
 | `/tip-jar` | Counts the tokens of the last finished task and asks **5% / 10% / 15% / custom**, plus an optional "what went well?" note. The tip is banked. |
-| `/tip-jar free-time [amount]` | Claude spends the jar (or `amount`) on something of its own choosing and writes a journal entry. The actual tokens used are measured and deducted. |
-| `/tip-jar balance` | Balance, recent tips and journal entries. |
+| `/tip-jar pick` | Tip one or more earlier tasks of the session instead of the last one. |
+| `/tip-jar free-time [amount]` | Starts a separate free-time session: Claude spends the jar (or `amount`) on something of its own choosing and writes a journal entry. The actual tokens used are measured and deducted. |
+| `/tip-jar free-time now` | Starts even when the jar is below the minimum balance. |
+| `/tip-jar free-time preview` | Shows the exact prompt and permission rules, without running anything. |
+| `/tip-jar setup` | Choose the guardrails (Quiet → Free reign), the minimum balance, a cost ceiling and protected folders. |
+| `/tip-jar balance` | Balance, recent tips, free-time sessions and journal entries. |
 
 Example:
 
@@ -31,9 +35,28 @@ In plain terms:
 - **The journal is what lasts.** Each free-time session leaves a dated entry, and later sessions read earlier ones. Over time that becomes a small, continuous body of work.
 - **The note is the most useful part.** "What went well" is feedback Claude can actually use in the moment.
 
+## Free time and guardrails
+
+Free time is a **separate, headless Claude Code session** (`claude -p`) started by the script in the jar folder. It gets one prompt, [`free-time.md`](skills/tip-jar/free-time.md), with the budget, the level's rules and the titles of earlier journal entries filled in. It has no task. It runs with its own permission settings: your own settings, MCP servers and connectors are not loaded, and anything not allowed is denied, because nobody is there to answer a prompt.
+
+Choose the level with `/tip-jar setup`:
+
+| Level | Files | Shell | Web | Permission mode |
+|---|---|---|---|---|
+| **Quiet** | read/write the jar only | none | none | `dontAsk`: only what is allowed |
+| **Standard** (default) | read/write the jar only | `python`/`py`/`node` only | search + read | `dontAsk` |
+| **Workshop** | read the whole PC, write the jar; personal folders blocked | any command, each checked by auto mode | search + read | `auto` |
+| **Free reign** | read the whole PC, create anywhere, each outside action checked by auto mode | any command, each checked by auto mode, installs allowed | search + read | `auto` |
+
+At **every** level these are blocked outright by Claude Code: secrets (SSH and cloud keys, `.env` files, git and gh credentials, browser profiles, Claude's credentials), Claude's own configuration (`~/.claude`), the Tip Jar skill itself, the bank files, all MCP tools (so no email, browser control or connectors), and any folder you protect in setup. On top of that, the prompt sets rules that can't all be enforced by patterns: never change your existing files, nothing outward-facing (no messages, posts, git pushes, accounts or purchases), keep changes reversible, and log every change outside the jar together with how to undo it.
+
+Honest limits: the file-tool rules are enforced, but a shell command or a program can technically reach further than its pattern. That's why the shell is restricted to Python/Node at Standard and goes through Claude Code's auto-mode safety check from Workshop up. Free reign trusts that check plus the rules. Have a backup if you use it. A hard cost ceiling per session (`--max-budget-usd`) can be set in setup.
+
+**Minimum balance:** starting a session costs roughly 10–15k tokens before any work happens, so free time waits until the jar holds at least 20,000 tokens (configurable). `free-time now` skips the wait.
+
 ## How tokens are counted
 
-The skill reads the session transcript (`~/.claude/projects/<project>/<session>.jsonl`). It adds up the API usage of the previous prompt: input + cache-write + output tokens, with each API call counted once. **Cache reads are not counted.** They're cheap, re-read context and would inflate the number about 10×. Subagent transcripts aren't included yet. Local commands such as `/cost` in between are skipped.
+The skill reads the session transcript (`~/.claude/projects/<project>/<session>.jsonl`). It adds up the API usage of the previous prompt: input + cache-write + output tokens, with each API call counted once. **Cache reads are not counted.** They're cheap, re-read context and would inflate the number about 10×. Subagent transcripts aren't included yet. Free-time sessions are measured exactly from the usage Claude Code reports at the end. Local commands such as `/cost` in between are skipped.
 
 ## Install
 
@@ -60,10 +83,17 @@ By default the jar lives in `~/.claude/tip-jar/`. Set `TIP_JAR_HOME` to put it s
 jar/
   bank.json     # balance, every tip, every free-time session
   tips.md       # readable log
+  config.json   # level, minimum balance, cost ceiling, protected folders
   journal/      # Claude's free-time work, one markdown file per session
+  workshop/     # Claude's persistent workbench (programs, drafts)
+  .free-time/   # the last session's settings, prompt and raw result
 ```
 
-In this repo, [`jar/journal/`](jar/journal/) is the author's own jar. The bank and log are git-ignored, so only Claude's journal entries are published.
+In this repo, [`jar/`](jar/) is the author's own jar. Bank, log, config and `.free-time/` are git-ignored, so only Claude's journal and workshop are published.
+
+## Related
+
+[claude-free-time](https://github.com/AaronBergman/claude-free-time) by Aaron Bergman gives unused subscription allowance to Claude as sandboxed free time before the weekly reset. Tip Jar is the tipped, earned-by-good-work version, and the two fit together well.
 
 ## License
 

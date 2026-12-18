@@ -4,3 +4,8 @@ jar/bank.json.tmp
 jar/tips.md
 __pycache__/
 *.pyc
+jar/config.json
+jar/.free-time/
+jar/workshop/**/node_modules/
+jar/workshop/**/.venv/
+jar/workshop/**/venv/

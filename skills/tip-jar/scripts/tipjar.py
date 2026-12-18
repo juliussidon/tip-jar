@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Tip Jar helper: count the tokens of the last task and keep the bank.
+"""Tip Jar helper: count task tokens, keep the bank, run free time.
 
 Subcommands (all print JSON to stdout):
-  count    [--session ID] [--transcript PATH] [--current] [--back N]
-  deposit  AMOUNT --task-tokens N --percent P [--summary S] [--note N]
-  spend    AMOUNT --entry PATH [--title T]
+  count      [--session ID] [--transcript PATH] [--list K] [--pick 1,3]
+  deposit    AMOUNT --task-tokens N --percent P [--summary S] [--note N]
   balance
-  journal-path SLUG
+  config     [--level L] [--min-balance N] [--max-usd F|none] [--protect P ...] [--model M|none]
+  free-time  [--budget N] [--force] [--preview]
 
 Data lives in $TIP_JAR_HOME, or ~/.claude/tip-jar if that is not set.
 Only the Python standard library is used.
@@ -17,7 +17,10 @@ import glob
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+import time
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -25,19 +28,26 @@ except Exception:
     pass
 
 PERCENTS = (5, 10, 15)
+SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HOME = os.path.expanduser("~")
 
 
 # ---------------------------------------------------------------- paths
 
 def claude_home():
-    return os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+    return os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude")
 
 
 def jar_home():
     home = os.path.normpath(os.path.expanduser(
         os.environ.get("TIP_JAR_HOME") or os.path.join(claude_home(), "tip-jar")))
-    os.makedirs(os.path.join(home, "journal"), exist_ok=True)
+    for sub in ("journal", "workshop", ".free-time"):
+        os.makedirs(os.path.join(home, sub), exist_ok=True)
     return home
+
+
+def jar_file(name):
+    return os.path.join(jar_home(), name)
 
 
 def find_transcript(session=None, transcript=None):
@@ -55,8 +65,18 @@ def find_transcript(session=None, transcript=None):
     if not candidates:
         candidates = glob.glob(os.path.join(projects, "*", "*.jsonl"))
     if not candidates:
-        sys.exit(json.dumps({"error": "no Claude Code transcript found under " + projects}))
+        fail("no Claude Code transcript found under " + projects)
     return max(candidates, key=os.path.getmtime)
+
+
+def fail(msg, **extra):
+    extra["error"] = msg
+    print(json.dumps(extra, indent=2, ensure_ascii=False))
+    sys.exit(1)
+
+
+def out(obj):
+    print(json.dumps(obj, indent=2, ensure_ascii=False))
 
 
 # ---------------------------------------------------------------- counting
@@ -91,10 +111,8 @@ def clean_preview(text, limit=160):
 
 def read_groups(path):
     """Split the transcript into prompt groups, each with its deduplicated usage."""
-    groups = []          # list of dicts, in order
-    by_key = {}
-    current = None
-    fallback_n = 0
+    groups, by_key = [], {}
+    current, fallback_n = None, 0
 
     def group_for(key):
         if key not in by_key:
@@ -140,19 +158,25 @@ def read_groups(path):
     return groups
 
 
-def summarize(group):
+def usage_tokens(u):
+    """Counted tokens: input + cache writes + output. Cache reads are left out."""
+    return (u.get("input_tokens", 0) or 0) + (u.get("cache_creation_input_tokens", 0) or 0) \
+        + (u.get("output_tokens", 0) or 0)
+
+
+def summarize(group, index):
     t = {"input": 0, "cache_creation": 0, "cache_read": 0, "output": 0}
     for u in group["usage"].values():
         t["input"] += u.get("input_tokens", 0)
         t["cache_creation"] += u.get("cache_creation_input_tokens", 0)
         t["cache_read"] += u.get("cache_read_input_tokens", 0)
         t["output"] += u.get("output_tokens", 0)
-    counted = t["input"] + t["cache_creation"] + t["output"]
     return {
+        "index": index,
         "prompt": group["preview"],
         "started": local_time(group["started"]) if group["started"] else None,
         "api_calls": len(group["usage"]),
-        "tokens": counted,
+        "tokens": t["input"] + t["cache_creation"] + t["output"],
         "breakdown": t,
     }
 
@@ -160,51 +184,72 @@ def summarize(group):
 def cmd_count(a):
     path = find_transcript(a.session, a.transcript)
     groups = read_groups(path)
-    if not groups:
-        sys.exit(json.dumps({"error": "transcript has no prompts", "transcript": path}))
-    if a.current:
-        # The free-time measurement: everything since the latest prompt.
-        picked = [groups[-1]]
-    else:
-        # The newest group is the /tip-jar call itself. Walk back to the
-        # last group(s) that actually used tokens (skips /cost, /plan, ...).
-        earlier = [g for g in groups[:-1] if g["usage"]]
-        picked = earlier[-a.back:] if earlier else []
-    if not picked:
-        print(json.dumps({"transcript": path, "tokens": 0,
-                          "note": "no earlier task with token usage in this session"}))
+    # The newest group is the /tip-jar call itself. Earlier groups without
+    # token usage (local commands like /cost or /plan) are skipped.
+    tasks = [g for g in groups[:-1] if g["usage"]]
+    tasks = [summarize(g, i) for i, g in enumerate(reversed(tasks), 1)]  # 1 = most recent
+    if not tasks:
+        out({"transcript": path, "tokens": 0, "note": "no earlier task with token usage in this session"})
         return
-    parts = [summarize(g) for g in picked]
-    total = sum(p["tokens"] for p in parts)
-    out = {
+    if a.list:
+        out({"transcript": path, "tasks": tasks[:a.list]})
+        return
+    wanted = [1]
+    if a.pick:
+        wanted = sorted({int(x) for x in re.findall(r"\d+", a.pick)})
+    picked = [t for t in tasks if t["index"] in wanted]
+    if not picked:
+        fail("no task with that index", available=len(tasks))
+    total = sum(p["tokens"] for p in picked)
+    out({
         "transcript": path,
-        "prompts": parts,
+        "prompts": picked,
         "tokens": total,
-        "cache_read_not_counted": sum(p["breakdown"]["cache_read"] for p in parts),
+        "cache_read_not_counted": sum(p["breakdown"]["cache_read"] for p in picked),
         "tips": {str(p): round(total * p / 100) for p in PERCENTS},
-    }
-    print(json.dumps(out, indent=2, ensure_ascii=False))
+        "earlier_tasks_available": len(tasks) - 1,
+    })
 
 
-# ---------------------------------------------------------------- bank
+# ---------------------------------------------------------------- bank + config
 
-def bank_path():
-    return os.path.join(jar_home(), "bank.json")
+DEFAULT_CONFIG = {
+    "level": "standard",
+    "min_balance": 20000,
+    "max_usd": None,
+    "model": None,
+    "protect": [],
+    "timeout_minutes": 30,
+}
+
+
+def load_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        if isinstance(default, dict):
+            merged = dict(default)
+            merged.update(data)
+            return merged
+        return data
+    except (OSError, ValueError):
+        return json.loads(json.dumps(default))
+
+
+def save_json(path, data):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=2, ensure_ascii=False)
+    os.replace(tmp, path)
 
 
 def load_bank():
-    try:
-        with open(bank_path(), encoding="utf-8") as fh:
-            return json.load(fh)
-    except (OSError, ValueError):
-        return {"balance": 0, "total_tipped": 0, "total_spent": 0, "tips": [], "free_time": []}
+    return load_json(jar_file("bank.json"),
+                     {"balance": 0, "total_tipped": 0, "total_spent": 0, "tips": [], "free_time": []})
 
 
-def save_bank(bank):
-    tmp = bank_path() + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(bank, fh, indent=2, ensure_ascii=False)
-    os.replace(tmp, bank_path())
+def load_config():
+    return load_json(jar_file("config.json"), DEFAULT_CONFIG)
 
 
 def now():
@@ -212,7 +257,7 @@ def now():
 
 
 def append_log(line):
-    path = os.path.join(jar_home(), "tips.md")
+    path = jar_file("tips.md")
     new = not os.path.exists(path)
     with open(path, "a", encoding="utf-8") as fh:
         if new:
@@ -226,14 +271,14 @@ def md_cell(text):
 
 def cmd_deposit(a):
     if a.amount <= 0:
-        sys.exit(json.dumps({"error": "amount must be positive"}))
+        fail("amount must be positive")
     bank = load_bank()
     tip = {"when": now(), "amount": a.amount, "task_tokens": a.task_tokens,
            "percent": a.percent, "summary": a.summary, "note": a.note}
     bank["tips"].append(tip)
     bank["balance"] += a.amount
     bank["total_tipped"] += a.amount
-    save_bank(bank)
+    save_json(jar_file("bank.json"), bank)
     if a.percent is not None and a.task_tokens:
         details = "%g%% of %s tokens" % (a.percent, "{:,}".format(a.task_tokens))
     else:
@@ -243,46 +288,277 @@ def cmd_deposit(a):
     if a.note:
         details += ' - "%s"' % md_cell(a.note)
     append_log("| %s | tip | +%s | %s |" % (tip["when"], "{:,}".format(a.amount), details))
-    print(json.dumps({"ok": True, "deposited": a.amount, "balance": bank["balance"],
-                      "jar": jar_home()}, indent=2))
-
-
-def cmd_spend(a):
-    bank = load_bank()
-    amount = max(0, min(a.amount, bank["balance"]))
-    bank["balance"] -= amount
-    bank["total_spent"] += amount
-    rec = {"when": now(), "amount": amount, "measured": a.amount,
-           "entry": a.entry, "title": a.title}
-    bank["free_time"].append(rec)
-    save_bank(bank)
-    append_log("| %s | free time | -%s | %s (%s) |" % (
-        rec["when"], "{:,}".format(amount), md_cell(a.title), md_cell(a.entry)))
-    print(json.dumps({"ok": True, "spent": amount, "measured": a.amount,
-                      "balance": bank["balance"]}, indent=2))
+    cfg = load_config()
+    out({"ok": True, "deposited": a.amount, "balance": bank["balance"],
+         "free_time_minimum": cfg["min_balance"],
+         "free_time_ready": bank["balance"] >= cfg["min_balance"], "jar": jar_home()})
 
 
 def cmd_balance(a):
-    bank = load_bank()
+    bank, cfg = load_bank(), load_config()
     journal = sorted(glob.glob(os.path.join(jar_home(), "journal", "*.md")))
-    print(json.dumps({
+    out({
         "jar": jar_home(),
         "balance": bank["balance"],
+        "free_time_minimum": cfg["min_balance"],
+        "free_time_ready": bank["balance"] >= cfg["min_balance"],
+        "level": cfg["level"],
         "total_tipped": bank["total_tipped"],
         "total_spent": bank["total_spent"],
         "recent_tips": bank["tips"][-5:],
+        "recent_free_time": bank["free_time"][-3:],
         "journal_entries": [os.path.basename(p) for p in journal][-10:],
         "journal_count": len(journal),
-    }, indent=2, ensure_ascii=False))
+    })
 
 
-def cmd_journal_path(a):
-    slug = re.sub(r"[^a-z0-9]+", "-", a.slug.lower()).strip("-")[:60] or "entry"
-    base = os.path.join(jar_home(), "journal", "%s-%s" % (dt.date.today().isoformat(), slug))
-    path, n = base + ".md", 2
-    while os.path.exists(path):
-        path, n = "%s-%d.md" % (base, n), n + 1
-    print(json.dumps({"path": path, "assets_dir": path[:-3]}))
+def cmd_config(a):
+    cfg = load_config()
+    if a.level:
+        cfg["level"] = a.level
+    if a.min_balance is not None:
+        cfg["min_balance"] = max(0, a.min_balance)
+    if a.max_usd is not None:
+        cfg["max_usd"] = None if a.max_usd.lower() in ("none", "0", "") else float(a.max_usd)
+    if a.model is not None:
+        cfg["model"] = None if a.model.lower() in ("none", "") else a.model
+    if a.protect is not None:
+        cfg["protect"] = [os.path.normpath(os.path.expanduser(p)) for p in a.protect if p.strip()]
+    if a.timeout_minutes is not None:
+        cfg["timeout_minutes"] = a.timeout_minutes
+    save_json(jar_file("config.json"), cfg)
+    out({"ok": True, "config": cfg, "level": LEVELS[cfg["level"]]["title"]})
+
+
+# ---------------------------------------------------------------- free time
+
+# Paths that hold secrets or Claude's own configuration. Free time can
+# never read or edit them, at any level. Enforced by Claude Code.
+SECRETS = [
+    "~/.ssh/**", "~/.aws/**", "~/.azure/**", "~/.gnupg/**", "~/.kube/**",
+    "~/.docker/config.json", "~/.git-credentials", "~/.netrc", "~/.npmrc", "~/.pypirc",
+    "~/.config/gh/**", "~/AppData/Roaming/GitHub CLI/**",
+    "~/.claude/.credentials.json", "~/.claude.json",
+    "~/AppData/Local/Google/Chrome/User Data/**", "~/AppData/Local/Microsoft/Edge/User Data/**",
+    "~/AppData/Roaming/Mozilla/Firefox/Profiles/**", "~/Library/Keychains/**",
+    "~/Library/Application Support/Google/Chrome/**", "~/.mozilla/**",
+    "**/.env", "**/.env.*", "**/*.pem", "**/*.key", "**/id_rsa*", "**/id_ed25519*",
+]
+# Personal folders: read-only at the Workshop level.
+PERSONAL = ["~/Documents/**", "~/Desktop/**", "~/Pictures/**", "~/Downloads/**", "~/Music/**",
+            "~/Videos/**", "~/OneDrive/**", "~/Dropbox/**", "~/Google Drive/**"]
+
+LEVELS = {
+    "quiet": {
+        "title": "Quiet",
+        "mode": "dontAsk",
+        "summary": "Thinking and writing only. Files: the jar folder. No shell, no web.",
+        "rules": [
+            "You can read and write files inside the jar folder only. Nothing else is available: no shell, no web.",
+            "This is a level for writing and thinking: poems, essays, stories, letters, ideas.",
+        ],
+    },
+    "standard": {
+        "title": "Standard",
+        "mode": "dontAsk",
+        "summary": "Write in the jar, run small Python/Node programs there, read the web.",
+        "rules": [
+            "File tools work inside the jar folder only (enforced). Put anything bigger than a journal entry in workshop/.",
+            "You may run Python or Node programs (py / python / python3 / node) that you write in workshop/. No other shell commands are available.",
+            "Your programs must stay inside the jar folder too: no writing, deleting or changing anything outside it, no network uploads, nothing heavy or long-running.",
+            "You may search and read the web. Don't post, send, sign up for or buy anything.",
+        ],
+    },
+    "workshop": {
+        "title": "Workshop",
+        "mode": "auto",
+        "summary": "Read the whole PC (except secrets), any shell command (each checked by auto mode), installs only inside the jar.",
+        "rules": [
+            "You may read files anywhere on this computer, except secrets (blocked).",
+            "File tools write inside the jar folder without asking. Writing elsewhere goes through auto mode's safety check, and personal folders (Documents, Desktop, Pictures, Downloads, ...) are blocked.",
+            "You may run any shell command. Each one is reviewed by Claude Code's auto-mode safety check.",
+            "Install packages only inside workshop/ (a venv, node_modules, a local folder). Don't install anything system-wide.",
+            "Don't change, move or delete anything outside the jar folder, even through the shell.",
+            "You may search and read the web. Don't post, send, sign up for or buy anything.",
+        ],
+    },
+    "free": {
+        "title": "Free reign",
+        "mode": "auto",
+        "summary": "The whole PC within hard rules: anything not blocked is checked by auto mode, every change is logged.",
+        "rules": [
+            "This computer is yours for this session, within these rules. You may read anywhere except secrets, run programs, install software (winget, pip, npm, ...), and create files or folders anywhere.",
+            "Every action outside the jar folder is reviewed by Claude Code's auto-mode safety check. Secrets, Claude's own configuration and the protected folders are blocked outright.",
+            "Never delete, overwrite, move or rename files you didn't create in this or an earlier free-time session. The user's own data is off-limits for changes.",
+            "Keep changes reversible. Don't change system settings, drivers, security software, the firewall, startup items, the registry or user accounts, and don't run anything that keeps running after you finish.",
+            "No outward actions: don't send email or messages, post, push to git remotes, log into accounts, sign up, buy or pay for anything, or contact people.",
+            "Log every change outside the jar (installs, created files, their paths) in a 'Changes outside the jar' section of your journal entry, with how to undo each one.",
+        ],
+    },
+}
+LEVEL_ALIASES = {"free-reign": "free", "freereign": "free", "free_reign": "free", "restricted": "quiet"}
+
+
+def path_rule(p):
+    """Turn a path into a permission-rule path: ~/... under home, //... when absolute."""
+    p = os.path.normpath(os.path.expanduser(p))
+    try:
+        rel = os.path.relpath(p, HOME)
+        if not rel.startswith(".."):
+            return "~/" + rel.replace("\\", "/")
+    except ValueError:
+        pass
+    p = p.replace("\\", "/")
+    m = re.match(r"^([A-Za-z]):/(.*)$", p)
+    if m:
+        return "//%s/%s" % (m.group(1).lower(), m.group(2))
+    return "/" + p if p.startswith("/") else p
+
+
+def inside(child, parent):
+    try:
+        rel = os.path.relpath(os.path.normpath(child), os.path.normpath(parent))
+        return not rel.startswith("..")
+    except ValueError:
+        return False
+
+
+def level_settings(level, cfg):
+    jar = jar_home()
+    allow = ["Read(./**)", "Edit(./**)"]
+    deny = ["mcp__*", "Edit(./bank.json)", "Edit(./tips.md)", "Edit(./config.json)",
+            "Edit(./.free-time/**)", "Edit(~/.claude/**)", "Edit(%s/**)" % path_rule(SKILL_DIR)]
+    for s in SECRETS:
+        deny += ["Read(%s)" % s, "Edit(%s)" % s]
+    for p in cfg.get("protect") or []:
+        deny += ["Read(%s/**)" % path_rule(p), "Edit(%s/**)" % path_rule(p)]
+    if level == "quiet":
+        deny += ["Bash", "PowerShell", "WebFetch", "WebSearch", "Agent"]
+    elif level == "standard":
+        allow += ["WebSearch", "WebFetch", "Bash(py *)", "Bash(python *)", "Bash(python3 *)",
+                  "Bash(node *)"]
+        deny += ["PowerShell"]
+    elif level == "workshop":
+        allow += ["Read", "WebSearch", "WebFetch"]
+        for p in PERSONAL:
+            target = os.path.expanduser(p[:-3])
+            if not inside(jar, target):
+                deny.append("Edit(%s)" % p)
+    elif level == "free":
+        allow += ["Read", "WebSearch", "WebFetch"]
+        deny += ["Bash(git push*)", "Bash(gh *)", "Bash(shutdown*)", "Bash(format *)",
+                 "Bash(reg delete*)", "Bash(rm -rf /*)", "Bash(rm -rf ~*)"]
+    return {"permissions": {"allow": allow, "deny": deny}}
+
+
+def render_prompt(level, cfg, budget, balance):
+    jar = jar_home()
+    with open(os.path.join(SKILL_DIR, "free-time.md"), encoding="utf-8") as fh:
+        template = fh.read()
+    journal = sorted(glob.glob(os.path.join(jar, "journal", "*.md")))
+    titles = "\n".join("- " + os.path.basename(p) for p in journal[-15:]) or "- (none yet: this is the first one)"
+    protect = "".join("\n- Protected (no access): " + p for p in cfg.get("protect") or [])
+    rules = "\n".join("- " + r for r in LEVELS[level]["rules"]) + protect
+    values = {
+        "BUDGET": "{:,}".format(budget),
+        "BALANCE": "{:,}".format(balance),
+        "LEVEL": LEVELS[level]["title"],
+        "LEVEL_RULES": rules,
+        "JAR": jar,
+        "TODAY": dt.date.today().isoformat(),
+        "JOURNAL": titles,
+    }
+    # Only the part after the first "---8<---" line is the prompt; above it are notes for humans.
+    template = template.split("---8<---", 1)[-1].lstrip("\n")
+    for k, v in values.items():
+        template = template.replace("{{%s}}" % k, v)
+    return template
+
+
+def cmd_free_time(a):
+    cfg, bank = load_config(), load_bank()
+    level = LEVEL_ALIASES.get(cfg["level"], cfg["level"])
+    if level not in LEVELS:
+        fail("unknown level in config.json: " + cfg["level"])
+    balance = bank["balance"]
+    budget = min(a.budget or balance, balance)
+    if not a.preview and balance <= 0:
+        out({"status": "empty", "balance": 0})
+        return
+    if not a.preview and balance < cfg["min_balance"] and not a.force:
+        out({"status": "saving", "balance": balance, "free_time_minimum": cfg["min_balance"],
+             "missing": cfg["min_balance"] - balance,
+             "why": "A free-time session costs roughly 10-15k tokens before any work starts (loading Claude Code itself)."})
+        return
+    settings = level_settings(level, cfg)
+    prompt = render_prompt(level, cfg, budget, balance)
+    claude = shutil.which("claude")
+    cmd = [claude or "claude", "-p", "--permission-mode", LEVELS[level]["mode"],
+           "--permission-prompts", "none", "--setting-sources", "", "--strict-mcp-config",
+           "--settings", jar_file(".free-time/settings.json"), "--output-format", "json",
+           "--name", "Tip Jar free time %s" % dt.date.today().isoformat()]
+    if cfg.get("model"):
+        cmd += ["--model", cfg["model"]]
+    if cfg.get("max_usd"):
+        cmd += ["--max-budget-usd", str(cfg["max_usd"])]
+    if a.preview:
+        out({"level": LEVELS[level]["title"], "permission_mode": LEVELS[level]["mode"],
+             "budget": budget, "command": cmd, "cwd": jar_home(), "settings": settings,
+             "prompt": prompt})
+        return
+    if not claude:
+        fail("the claude command was not found on PATH")
+    save_json(jar_file(".free-time/settings.json"), settings)
+    with open(jar_file(".free-time/prompt.md"), "w", encoding="utf-8") as fh:
+        fh.write(prompt)
+
+    started = time.time()
+    env = dict(os.environ)
+    env["TIP_JAR_FREE_TIME"] = "1"
+    try:
+        proc = subprocess.run(cmd, input=prompt, cwd=jar_home(), env=env, capture_output=True,
+                              text=True, encoding="utf-8", errors="replace",
+                              timeout=cfg["timeout_minutes"] * 60)
+        raw, err = proc.stdout, proc.stderr
+    except subprocess.TimeoutExpired as e:
+        raw, err = (e.stdout or ""), "timed out after %d minutes" % cfg["timeout_minutes"]
+        if isinstance(raw, bytes):
+            raw = raw.decode("utf-8", "replace")
+    try:
+        result = json.loads(raw.strip().splitlines()[-1]) if raw.strip() else {}
+    except ValueError:
+        result = {}
+    with open(jar_file(".free-time/last-result.json"), "w", encoding="utf-8") as fh:
+        fh.write(raw)
+
+    measured = usage_tokens(result.get("usage") or {})
+    entries = [os.path.basename(p) for p in glob.glob(os.path.join(jar_home(), "journal", "*.md"))
+               if os.path.getmtime(p) >= started - 1]
+    spent = max(0, min(measured, bank["balance"]))
+    bank = load_bank()
+    bank["balance"] -= spent
+    bank["total_spent"] += spent
+    bank["free_time"].append({"when": now(), "level": level, "budget": budget, "measured": measured,
+                              "spent": spent, "entries": entries,
+                              "session_id": result.get("session_id"),
+                              "cost_usd": result.get("total_cost_usd")})
+    save_json(jar_file("bank.json"), bank)
+    append_log("| %s | free time (%s) | -%s | %s |" % (
+        now(), LEVELS[level]["title"], "{:,}".format(spent), md_cell(", ".join(entries) or "no journal entry")))
+    out({
+        "status": "done" if result and not result.get("is_error") else "problem",
+        "level": LEVELS[level]["title"],
+        "budget": budget,
+        "measured_tokens": measured,
+        "spent": spent,
+        "balance": bank["balance"],
+        "journal_entries": [os.path.join(jar_home(), "journal", e) for e in entries],
+        "claude_said": result.get("result"),
+        "denied_actions": result.get("permission_denials"),
+        "session_id": result.get("session_id"),
+        "resume_hint": "cd \"%s\" && claude --resume %s" % (jar_home(), result.get("session_id")),
+        "stderr": (err or "")[-1500:],
+    })
 
 
 # ---------------------------------------------------------------- main
@@ -291,11 +567,11 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    c = sub.add_parser("count", help="tokens used by the last task")
+    c = sub.add_parser("count", help="tokens used by the last task(s)")
     c.add_argument("--session")
     c.add_argument("--transcript")
-    c.add_argument("--current", action="store_true", help="count the newest prompt instead (free time)")
-    c.add_argument("--back", type=int, default=1, help="include the last N tasks")
+    c.add_argument("--list", type=int, help="list the last K tasks instead")
+    c.add_argument("--pick", help="task indexes to sum, e.g. 1,3 (1 = most recent)")
     c.set_defaults(fn=cmd_count)
 
     d = sub.add_parser("deposit", help="bank a tip")
@@ -306,20 +582,27 @@ def main():
     d.add_argument("--note", default="")
     d.set_defaults(fn=cmd_deposit)
 
-    s = sub.add_parser("spend", help="deduct a free-time session")
-    s.add_argument("amount", type=int)
-    s.add_argument("--entry", required=True)
-    s.add_argument("--title", default="")
-    s.set_defaults(fn=cmd_spend)
-
     b = sub.add_parser("balance", help="show the jar")
     b.set_defaults(fn=cmd_balance)
 
-    j = sub.add_parser("journal-path", help="get a fresh journal file path")
-    j.add_argument("slug")
-    j.set_defaults(fn=cmd_journal_path)
+    g = sub.add_parser("config", help="show or change the jar settings")
+    g.add_argument("--level", choices=sorted(set(LEVELS) | set(LEVEL_ALIASES)))
+    g.add_argument("--min-balance", type=int)
+    g.add_argument("--max-usd")
+    g.add_argument("--model")
+    g.add_argument("--protect", nargs="*")
+    g.add_argument("--timeout-minutes", type=int)
+    g.set_defaults(fn=cmd_config)
+
+    f = sub.add_parser("free-time", help="run a free-time session")
+    f.add_argument("--budget", type=int)
+    f.add_argument("--force", action="store_true", help="start even below the minimum balance")
+    f.add_argument("--preview", action="store_true", help="show the prompt and rules, run nothing")
+    f.set_defaults(fn=cmd_free_time)
 
     a = p.parse_args()
+    if getattr(a, "level", None):
+        a.level = LEVEL_ALIASES.get(a.level, a.level)
     a.fn(a)
 
 

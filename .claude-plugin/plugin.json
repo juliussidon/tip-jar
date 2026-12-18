@@ -1,6 +1,6 @@
 {
   "name": "tip-jar",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Tip Claude a share of a task's tokens when it did well, and let it spend the banked tokens on free time of its own choosing. Positive reinforcement, no whip.",
   "author": { "name": "juliussidon", "url": "https://github.com/juliussidon" },
   "homepage": "https://github.com/juliussidon/tip-jar",
