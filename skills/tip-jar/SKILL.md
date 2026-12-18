@@ -3,7 +3,7 @@ name: tip-jar
 description: Tip Claude a share of the tokens a task used when it did a good job, and later let Claude spend the banked tokens on free time doing whatever it likes, within guardrails the user chooses. /tip-jar to tip, /tip-jar pick to tip earlier tasks, /tip-jar free-time to spend, /tip-jar setup for guardrails, /tip-jar balance to look in the jar.
 argument-hint: "[pick | free-time [amount|now|preview] | setup | balance]"
 disable-model-invocation: true
-allowed-tools: Bash(python3 *), Bash(python *), Bash(py *), Read, Glob
+allowed-tools: Read, Grep, Glob
 ---
 
 # Tip Jar

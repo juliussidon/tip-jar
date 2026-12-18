@@ -71,6 +71,8 @@ The skill reads the session transcript (`~/.claude/projects/<project>/<session>.
 
 Requirements: Python 3 (standard library only), reachable as `python3`, `python` or `py -3`.
 
+The skill pre-approves only Read, Grep and Glob. The first time it runs its script, Claude Code asks you. Choose "don't ask again" there, or add an allow rule for exactly that script, for example `Bash(python3 "/home/you/.claude/skills/tip-jar/scripts/tipjar.py" *)`.
+
 ## Where the jar lives
 
 By default the jar lives in `~/.claude/tip-jar/`. Set `TIP_JAR_HOME` to put it somewhere else, for example in your `~/.claude/settings.json`:

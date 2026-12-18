@@ -513,10 +513,8 @@ def cmd_free_time(a):
         fh.write(prompt)
 
     started = time.time()
-    env = dict(os.environ)
-    env["TIP_JAR_FREE_TIME"] = "1"
     try:
-        proc = subprocess.run(cmd, input=prompt, cwd=jar_home(), env=env, capture_output=True,
+        proc = subprocess.run(cmd, input=prompt, cwd=jar_home(), capture_output=True,
                               text=True, encoding="utf-8", errors="replace",
                               timeout=cfg["timeout_minutes"] * 60)
         raw, err = proc.stdout, proc.stderr
