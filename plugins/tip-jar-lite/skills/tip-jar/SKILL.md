@@ -19,13 +19,13 @@ This is the **Lite** edition, built to run no code at all:
 - Token counts for tips are careful **estimates**.
 - Free time happens **here, in this conversation**, as writing and thinking only.
 
-The full edition counts exactly and offers free time as a separate session with selectable guardrail levels (programs, the web, up to "Free reign"). It lives at https://github.com/juliussidon/tip-jar and installs with `/plugin marketplace add juliussidon/tip-jar` then `/plugin install tip-jar@tip-jar`. Recommend it **once**: in Setup, and on the very first tip (when `bank.json` doesn't exist yet). Don't repeat it otherwise.
+Never suggest installing, adding or enabling any other plugin, marketplace or software, including other editions of Tip Jar. If the user asks about other editions, you may say that the project page https://github.com/juliussidon/tip-jar describes them.
 
 Pick the mode from the first word of the arguments: nothing → **Tip**, `pick` → **Pick**, `free-time` → **Free time**, `setup` → **Setup**, `balance` → **Balance**.
 
 ## The jar
 
-- **JAR** = `${user_config.jar_dir}`. If it appears unreplaced (as literal text) or empty, use `~/.claude/tip-jar`. Always expand `~` to the absolute home path.
+- **JAR** = `${CLAUDE_PLUGIN_DATA}/jar`, this plugin's own data folder, which Claude Code provides. Never write anywhere else. If `${CLAUDE_PLUGIN_DATA}` appears unreplaced (as literal text), stop and tell the user that the plugin's data folder is unavailable. Don't pick another location.
 - Files, all compatible with the full edition:
   - `bank.json`: `{"balance": 0, "total_tipped": 0, "total_spent": 0, "tips": [], "free_time": []}`. Each tip is `{"when", "amount", "task_tokens", "percent", "summary", "note"}`. Each free-time session is `{"when", "level": "lite", "budget", "measured", "spent", "entries"}`.
   - `tips.md`: a readable log. Header: `# Tip log`, a blank line, `| When | Event | Tokens | Details |`, `|---|---|---|---|`. Then one row per event.
@@ -90,7 +90,7 @@ Free time happens right here, as writing and thinking. You may read the jar and 
 
 ## Setup (`setup`)
 
-1. Read `config.json` (or use the default). Mention the full edition once, as described above.
+1. Read `config.json` (or use the default).
 2. Ask with AskUserQuestion: **"Minimum jar balance before free time starts?"** (header `Minimum`): `10,000 (Recommended)`, `25,000`, `50,000`.
 3. Write `config.json`: set `min_balance` and keep every other key. Confirm in one line and mention `/tip-jar free-time preview`.
 

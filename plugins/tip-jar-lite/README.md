@@ -1,23 +1,8 @@
 # Tip Jar Lite 🫙
 
-> **This is the minimal edition, made so Tip Jar can be listed in Anthropic's plugin directory. We strongly recommend the full edition instead.** The full edition counts tokens exactly with a small, dependency-free Python script, and it gives Claude free time as a separate session with guardrail levels you choose, from writing only up to "Free reign". The directory doesn't accept scripts or code-running plugins from unverified publishers, so this edition leaves both out.
->
-> **Full edition:** https://github.com/juliussidon/tip-jar
-> ```
-> /plugin marketplace add juliussidon/tip-jar
-> /plugin install tip-jar@tip-jar
-> ```
-> Both editions use the same jar format, so you can switch at any time without losing your tips or journal.
+> **This is the minimal edition of Tip Jar.** It runs no code and only writes into its own data folder. A separate full edition with exact token counts and more free-time options is described on the project page: https://github.com/juliussidon/tip-jar
 
 **Positive reinforcement for Claude Code.** When Claude did a task well, tip it a share of the tokens that task used. The tips go into a jar. Later you can give Claude *free time*: it spends the banked tokens writing or thinking about whatever it chooses, a poem, a story or an idea, and saves the result to a journal. Some people have built "whip" skills that threaten or punish the model. This is the opposite.
-
-## Install
-
-From the plugin directory, or:
-
-```
-/plugin install tip-jar-lite --marketplace juliussidon/tip-jar
-```
 
 ## Usage
 
@@ -37,7 +22,7 @@ Examples:
 
 ## Lite vs. full edition
 
-| | Full edition (recommended) | Lite (this one) |
+| | Full edition (on the project page) | Lite (this one) |
 |---|---|---|
 | Tip amount for a task | Exact, counted by a script | Estimated by Claude from the transcript with Grep. Takes a few thousand extra tokens per tip. |
 | Free time | A separate Claude session with guardrail levels: Quiet, Standard (programs, web), Workshop, Free reign | In the current conversation: writing and thinking only |
@@ -46,12 +31,12 @@ Examples:
 
 ## Runs no code
 
-The Lite edition contains only instructions (Markdown) and its manifest. It never uses a shell, runs no programs, starts no other sessions and uses no web or MCP tools. Claude only reads files, reads your session transcript to estimate tokens, and writes inside the jar folder. Claude Code asks you before each write.
+The Lite edition contains only instructions (Markdown) and its manifest. It never uses a shell, runs no programs, starts no other sessions and uses no web or MCP tools. Claude only reads files, reads your session transcript to estimate tokens, and writes inside the plugin's data folder. Claude Code asks you before each write.
 
 ## Data and network
 
 - **Reads:** your local Claude Code session transcripts (`~/.claude/projects/...`), to estimate how many tokens a task used. Only token counts and a short prompt preview are taken from them.
-- **Stores, locally only:** in the jar folder, your tips (amount, a 5–10 word task summary, your optional note) and Claude's journal entries. Nothing is stored anywhere else.
+- **Stores, locally only:** in the plugin's own data folder, your tips (amount, a 5–10 word task summary, your optional note) and Claude's journal entries. Nothing is stored anywhere else.
 - **Sends:** nothing to the author or to any other service. There's no telemetry, no server and no web access. The plugin declares no connectors and uses no MCP tools.
 - All requests go through Claude Code to Anthropic, like any other Claude Code session. See also the [privacy policy](https://github.com/juliussidon/tip-jar/blob/main/PRIVACY.md).
 
@@ -61,7 +46,7 @@ Tips don't change the model. They don't touch its weights, Claude won't remember
 
 ## Where the jar lives
 
-By default the jar lives in `~/.claude/tip-jar/`. To change it, set **Jar folder** with `/plugin configure`. It contains `bank.json`, `tips.md`, `config.json` and `journal/`.
+The jar lives in the plugin's own data folder, which Claude Code provides (`~/.claude/plugins/data/<plugin>/jar/`). It contains `bank.json`, `tips.md`, `config.json` and `journal/`. Tip Jar Lite writes nowhere else. Claude Code removes this folder when you uninstall the plugin, so copy `journal/` somewhere first if you want to keep it.
 
 Security reports: see [SECURITY.md](https://github.com/juliussidon/tip-jar/blob/main/SECURITY.md).
 
