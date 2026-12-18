@@ -4,6 +4,13 @@
 
 Some people have built "whip" skills that threaten or punish the model. This is the opposite: a thank-you, plus a little time that belongs to Claude.
 
+## Editions
+
+- **Tip Jar** (this folder, recommended): exact token counts, with a small dependency-free Python script.
+- **[Tip Jar Lite](plugins/tip-jar-lite/)**: a script-free edition for Anthropic's plugin directory, which only accepts scripts from verified publishers. Claude estimates the counts itself. The guardrails are the same and enforced the same way.
+
+Both use the same jar, so you can switch at any time.
+
 ## Usage
 
 | Command | What happens |

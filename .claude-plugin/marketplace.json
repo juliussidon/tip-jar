@@ -1,12 +1,20 @@
 {
   "name": "tip-jar",
-  "owner": { "name": "juliussidon" },
+  "owner": {
+    "name": "juliussidon"
+  },
   "plugins": [
     {
       "name": "tip-jar",
       "source": "./",
       "description": "Tip Claude tokens after a good task; it spends them on free time and keeps a journal.",
-      "version": "0.2.2"
+      "version": "0.3.0"
+    },
+    {
+      "name": "tip-jar-lite",
+      "source": "./plugins/tip-jar-lite",
+      "description": "Script-free edition of Tip Jar (estimated tip counts). Prefer the full tip-jar plugin.",
+      "version": "0.3.0"
     }
   ]
 }
