@@ -1,6 +1,6 @@
 {
   "name": "tip-jar",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Tip Claude a share of a task's tokens when it did well, and let it spend the banked tokens on free time of its own choosing. Positive reinforcement, no whip.",
   "author": {
     "name": "juliussidon",
@@ -20,8 +20,8 @@
     "jar_dir": {
       "type": "directory",
       "title": "Jar folder",
-      "description": "Where the tip jar keeps the bank, tip log, journal and workshop. Leave empty for ~/.claude/tip-jar.",
-      "default": ""
+      "description": "Where the tip jar keeps the bank, tip log, journal and workshop.",
+      "default": "~/.claude/tip-jar"
     }
   }
 }

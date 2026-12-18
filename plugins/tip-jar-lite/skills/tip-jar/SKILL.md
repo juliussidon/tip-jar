@@ -20,7 +20,7 @@ Pick the mode from the first word of the arguments: nothing → **Tip**, `pick` 
 
 ## The jar
 
-- **JAR** = `${user_config.jar_dir}`. If that's empty or appears unreplaced (as literal text), use `~/.claude/tip-jar`, expanded to an absolute path.
+- **JAR** = `${user_config.jar_dir}`. If it appears unreplaced (as literal text) or empty, use `~/.claude/tip-jar`. Always expand `~` to the absolute home path.
 - Files, all compatible with the full edition:
   - `bank.json`: `{"balance": 0, "total_tipped": 0, "total_spent": 0, "tips": [], "free_time": []}`. Each tip is `{"when", "amount", "task_tokens", "percent", "summary", "note"}`. Each free-time session is `{"when", "level", "budget", "measured", "spent", "entries", "session_id", "cost_usd"}`.
   - `tips.md`: a readable log. Header: `# Tip log`, a blank line, `| When | Event | Tokens | Details |`, `|---|---|---|---|`. Then one row per event.
