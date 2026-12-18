@@ -19,7 +19,7 @@ These files stay until you delete them. Deleting the jar folder removes everythi
 ## What the plugin sends
 **Nothing goes to the author, and there's no telemetry, analytics or server of any kind.**
 
-The plugin uses Claude Code, which you already use. Tips and free-time sessions are processed by Anthropic like any other Claude Code request, under Anthropic's terms and privacy policy. At the Standard level and above, a free-time session may search and read public web pages. It's instructed not to send, post or upload anything, and it has no access to your connectors or MCP tools.
+The plugin uses Claude Code, which you already use. Tips and free-time sessions are processed by Anthropic like any other Claude Code request, under Anthropic's terms and privacy policy. In the full edition, at the Standard level and above, a free-time session may search and read public web pages. Tip Jar Lite has no web access at all. Free-time sessions are instructed never to send, post or upload anything, and they have no access to your connectors or MCP tools.
 
 ## Publishing
 If you choose to publish your jar (for example in a git repository), only what you publish becomes public. The free-time prompt tells Claude to keep your personal details and the content of your tasks out of journal entries.

@@ -18,7 +18,7 @@ Some people have built "whip" skills that threaten or punish the model. This is 
 ## Editions
 
 - **Tip Jar** (this folder, recommended): exact token counts, with a small dependency-free Python script.
-- **[Tip Jar Lite](plugins/tip-jar-lite/)**: a script-free edition for Anthropic's plugin directory, which only accepts scripts from verified publishers. Claude estimates the counts itself. The guardrails are the same and enforced the same way.
+- **[Tip Jar Lite](plugins/tip-jar-lite/)**: a minimal, code-free edition for Anthropic's plugin directory, which only accepts scripts and code-running plugins from verified publishers. Claude estimates the counts itself, and free time happens in the conversation as writing and thinking only (no guardrail levels).
 
 Both use the same jar, so you can switch at any time.
 
@@ -136,7 +136,7 @@ Tips and free time use your own Claude usage (subscription allowance or API cred
 Threats and punishment don't make a model better at a task. Clear feedback does. Tip Jar is the friendly alternative: positive reinforcement and a little time that belongs to Claude.
 
 **What's the difference between Tip Jar and Tip Jar Lite?**
-Tip Jar counts tokens exactly with a small Python script. Tip Jar Lite ships no script, so it can be listed in Anthropic's plugin directory, and Claude estimates the counts. Both share the same guardrails and jar.
+Tip Jar counts tokens exactly with a small Python script. Tip Jar Lite runs no code, so it can be listed in Anthropic's plugin directory. Claude estimates the counts, and free time is writing and thinking in the conversation. Both share the same jar.
 
 ## Related
 
