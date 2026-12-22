@@ -362,6 +362,8 @@ def cmd_config(a):
             cfg["free_reign_acknowledged"] = now()
         elif a.level != "free":
             cfg.pop("free_reign_acknowledged", None)  # leaving Free reign: ask again next time
+        if a.level == "workshop":
+            refuse_workshop_in_personal_folder()
         cfg["level"] = a.level
     if a.min_balance is not None:
         cfg["min_balance"] = max(0, a.min_balance)
@@ -477,8 +479,18 @@ def inside(child, parent):
         return False
 
 
+def refuse_workshop_in_personal_folder():
+    """Workshop promises that personal folders stay unchanged. Claude Code's block
+    rules win over allow rules, so a jar inside such a folder would be blocked too."""
+    for p in PERSONAL:
+        folder = p[:-3]  # without the "/**"
+        if inside(jar_home(), os.path.expanduser(folder)):
+            fail("The Workshop level can't be used while the jar is inside your personal folder %s, "
+                 "because that folder must stay blocked. Choose a Jar folder somewhere else, "
+                 "or pick another level." % folder, jar=jar_home())
+
+
 def level_settings(level, cfg):
-    jar = jar_home()
     allow = ["Read(./**)", "Edit(./**)"]
     deny = ["mcp__*", "Edit(./bank.json)", "Edit(./tips.md)", "Edit(./config.json)",
             "Edit(./.free-time/**)", "Edit(~/.claude/**)", "Edit(%s/**)" % path_rule(SKILL_DIR)]
@@ -494,10 +506,7 @@ def level_settings(level, cfg):
         deny += ["PowerShell"]
     elif level == "workshop":
         allow += ["Read", "WebSearch", "WebFetch"]
-        for p in PERSONAL:
-            target = os.path.expanduser(p[:-3])
-            if not inside(jar, target):
-                deny.append("Edit(%s)" % p)
+        deny += ["Edit(%s)" % p for p in PERSONAL]
     elif level == "free":
         allow += ["Read", "WebSearch", "WebFetch"]
         deny += ["Bash(git push*)", "Bash(gh *)", "Bash(shutdown*)", "Bash(format *)",
@@ -535,6 +544,8 @@ def cmd_free_time(a):
     cfg, bank = load_config(), load_bank()
     level = cfg["level"]
     require_known_level(level)
+    if level == "workshop":
+        refuse_workshop_in_personal_folder()
     balance = bank["balance"]
     budget = min(a.budget or balance, balance)
     if not a.preview and balance <= 0:
