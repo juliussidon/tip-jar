@@ -9,3 +9,5 @@ jar/.free-time/
 jar/workshop/**/node_modules/
 jar/workshop/**/.venv/
 jar/workshop/**/venv/
+.venv/
+.pytest_cache/
