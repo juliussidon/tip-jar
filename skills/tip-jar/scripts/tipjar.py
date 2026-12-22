@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import time
+import uuid
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -187,6 +188,14 @@ def usage_tokens(u):
     """Counted tokens: input + cache writes + output. Cache reads are left out."""
     return (u.get("input_tokens", 0) or 0) + (u.get("cache_creation_input_tokens", 0) or 0) \
         + (u.get("output_tokens", 0) or 0)
+
+
+def session_tokens(session_id):
+    """Tokens used by one session according to its own transcript, or None if there is none."""
+    hits = glob.glob(os.path.join(claude_home(), "projects", "*", session_id + ".jsonl"))
+    if not hits:
+        return None
+    return sum(usage_tokens(u) for g in read_groups(hits[0]) for u in g["usage"].values())
 
 
 def summarize(group, index):
@@ -593,9 +602,11 @@ def cmd_free_time(a):
     settings = level_settings(level, cfg)
     prompt = render_prompt(level, cfg, budget, balance)
     claude = shutil.which("claude")
+    session_id = str(uuid.uuid4())  # chosen here, so its transcript can be found after a timeout
     cmd = [claude or "claude", "-p", "--permission-mode", LEVELS[level]["mode"],
            "--permission-prompts", "none", "--setting-sources", "", "--strict-mcp-config",
            "--settings", jar_file(".free-time/settings.json"), "--output-format", "json",
+           "--session-id", session_id,
            "--name", "Tip Jar free time %s" % dt.date.today().isoformat()]
     if cfg.get("model"):
         cmd += ["--model", cfg["model"]]
@@ -630,16 +641,23 @@ def cmd_free_time(a):
     with open(jar_file(".free-time/last-result.json"), "w", encoding="utf-8") as fh:
         fh.write(raw)
 
-    measured = usage_tokens(result.get("usage") or {})
+    usage_note = None
+    if result.get("usage"):
+        measured = usage_tokens(result["usage"])
+    else:  # timed out or crashed: no final report, but the transcript may know
+        measured = session_tokens(session_id)
+        usage_note = ("Usage is unknown: the session ended without a report. Nothing was deducted."
+                      if measured is None else
+                      "The session ended without a report. Usage was counted from its transcript.")
     entries = [os.path.basename(p) for p in glob.glob(os.path.join(jar_home(), "journal", "*.md"))
                if os.path.getmtime(p) >= started - 1]
-    spent = max(0, min(measured, bank["balance"]))
-    bank = load_bank()
+    bank = load_bank()  # read again: tips or another session may have changed it meanwhile
+    spent = max(0, min(measured or 0, bank["balance"]))
     bank["balance"] -= spent
     bank["total_spent"] += spent
     bank["free_time"].append({"when": now(), "level": level, "budget": budget, "measured": measured,
                               "spent": spent, "entries": entries,
-                              "session_id": result.get("session_id"),
+                              "session_id": session_id,
                               "cost_usd": result.get("total_cost_usd")})
     save_json(jar_file("bank.json"), bank)
     append_log("| %s | free time (%s) | -%s | %s |" % (
@@ -649,13 +667,14 @@ def cmd_free_time(a):
         "level": LEVELS[level]["title"],
         "budget": budget,
         "measured_tokens": measured,
+        "usage_note": usage_note,
         "spent": spent,
         "balance": bank["balance"],
         "journal_entries": [os.path.join(jar_home(), "journal", e) for e in entries],
         "claude_said": result.get("result"),
         "denied_actions": result.get("permission_denials"),
-        "session_id": result.get("session_id"),
-        "resume_hint": "cd \"%s\" && claude --resume %s" % (jar_home(), result.get("session_id")),
+        "session_id": session_id,
+        "resume_hint": "cd \"%s\" && claude --resume %s" % (jar_home(), session_id),
         "stderr": (err or "")[-1500:],
     })
 
