@@ -9,7 +9,7 @@ Subcommands (all print JSON to stdout):
   free-time  [--budget N] [--force] [--preview] [--confirm-free-reign]
 
 Data lives in the folder given with --jar (before the subcommand), or in
-~/.claude/tip-jar. Nothing else configures where it lives.
+~/tip-jar. Nothing else configures where it lives.
 Only the Python standard library is used.
 """
 import argparse
@@ -36,6 +36,7 @@ HOME = os.path.expanduser("~")
 # ---------------------------------------------------------------- paths
 
 JAR_OVERRIDE = None  # set from --jar
+NOTICE = None  # something the user should hear once, added to the output
 
 
 def claude_home():
@@ -43,11 +44,29 @@ def claude_home():
 
 
 def jar_home():
-    home = os.path.normpath(os.path.expanduser(
-        JAR_OVERRIDE or os.path.join(claude_home(), "tip-jar")))
+    """The jar folder, created if needed.
+
+    Up to version 0.4.0 the default was ~/.claude/tip-jar. Claude Code never lets a
+    session write inside a .claude folder, so free time could not save anything there.
+    That old default now means ~/tip-jar, and an existing old jar is copied over once.
+    """
+    old = os.path.normpath(os.path.join(claude_home(), "tip-jar"))
+    home = os.path.normpath(os.path.expanduser(JAR_OVERRIDE or old))
+    if home == old:
+        home = os.path.join(HOME, "tip-jar")
+        if not os.path.exists(home) and os.path.exists(os.path.join(old, "bank.json")):
+            copy_old_jar(old, home)
     for sub in ("journal", "workshop", ".free-time"):
         os.makedirs(os.path.join(home, sub), exist_ok=True)
     return home
+
+
+def copy_old_jar(old, new):
+    global NOTICE
+    # Copy next to the target first, so an interrupted copy never looks like a finished jar.
+    shutil.copytree(old, new + ".copying", dirs_exist_ok=True)
+    os.rename(new + ".copying", new)
+    NOTICE = "The jar now lives in %s. The old one in %s was copied and left as it was." % (new, old)
 
 
 def jar_file(name):
@@ -80,6 +99,8 @@ def fail(msg, **extra):
 
 
 def out(obj):
+    if NOTICE:
+        obj["notice"] = NOTICE
     print(json.dumps(obj, indent=2, ensure_ascii=False))
 
 
@@ -548,6 +569,9 @@ def cmd_free_time(a):
         refuse_workshop_in_personal_folder()
     balance = bank["balance"]
     budget = min(a.budget or balance, balance)
+    if ".claude" in os.path.normpath(jar_home()).split(os.sep):
+        fail("Free time can't save anything in this jar: Claude Code blocks writing inside .claude "
+             "folders. Choose a Jar folder somewhere else.", jar=jar_home())
     if not a.preview and balance <= 0:
         out({"status": "empty", "balance": 0})
         return
@@ -640,7 +664,7 @@ def cmd_free_time(a):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--jar", default="", help="jar folder (default ~/.claude/tip-jar)")
+    p.add_argument("--jar", default="", help="jar folder (default ~/tip-jar)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     c = sub.add_parser("count", help="tokens used by the last task(s)")

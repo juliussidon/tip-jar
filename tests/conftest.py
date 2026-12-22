@@ -42,6 +42,9 @@ def run(tipjar, jar, monkeypatch, capsys):
     """Call the script like the command line does. Returns (exit code, parsed JSON)."""
     def call(*args, jar_path=None):
         monkeypatch.setattr(sys, "argv", ["tipjar.py", "--jar", str(jar_path or jar), *map(str, args)])
+        # Each real call is a new process, so nothing may be left over from the last one.
+        monkeypatch.setattr(tipjar, "JAR_OVERRIDE", None)
+        monkeypatch.setattr(tipjar, "NOTICE", None)
         code = 0
         try:
             tipjar.main()
