@@ -96,9 +96,9 @@ The skill pre-approves only Read, Grep and Glob. The first time it runs its scri
 
 ## Where the jar lives
 
-By default the jar lives in `~/tip-jar/`. To put it somewhere else, set the plugin's **Jar folder** option with `/plugin configure tip-jar@tip-jar`. If you installed the skill by hand, change the `--jar` value in `SKILL.md`. Don't put it inside a `.claude` folder: Claude Code blocks writing there, so free time couldn't save anything.
+By default the jar lives in `~/.tip-jar/`. To put it somewhere else, set the plugin's **Jar folder** option with `/plugin configure tip-jar@tip-jar`. If you installed the skill by hand, change the `--jar` value in `SKILL.md`. Don't put it inside a `.claude` folder: Claude Code blocks writing there, so free time couldn't save anything.
 
-Up to version 0.4.0 the default was `~/.claude/tip-jar/`. An existing jar there is copied to `~/tip-jar/` once, and the old folder is left as it was.
+Up to version 0.4.0 the default was `~/.claude/tip-jar/`. An existing jar there is copied to `~/.tip-jar/` once. The old folder stays where it is, with a note added; delete it yourself when you no longer need it.
 
 ```
 jar/

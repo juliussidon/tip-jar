@@ -2,7 +2,7 @@
 
 ## The idea
 
-A test is a small program that uses the real one and checks the answer. The 53 tests here run in about a second.
+A test is a small program that uses the real one and checks the answer. The 71 tests here run in about two seconds.
 They run on every push, so a mistake shows up before anyone installs it.
 
 ## The test helpers: `tests/conftest.py`
@@ -42,6 +42,13 @@ script would delete it from the test too, and nobody would notice.
 This bug came from *thinking about* the rules, and no test with a stand-in could have found it, because the block is
 inside Claude Code itself. Two tiny real sessions proved it. Lesson: stand-ins keep tests fast and free, but
 at least one check has to use the real thing.
+
+**Moving old jars** was harder than the bug itself. Our first version passed all its tests, and a reviewer still
+found five ways it went wrong. For example, a jar you deleted came back from the old copy. What we do now:
+
+1. Copy everything into a temporary folder.
+2. Rename that folder at the very end. A rename happens completely or not at all, so there is never half a jar.
+3. Leave a note in the old folder. That note is how the script remembers that the move is done.
 
 ## Paying for free time: `test_free_time.py`
 

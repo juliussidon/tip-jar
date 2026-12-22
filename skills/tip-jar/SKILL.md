@@ -24,7 +24,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/tipjar.py" --jar "${user_config.jar_dir}" <
 python "${CLAUDE_SKILL_DIR}/scripts/tipjar.py" --jar "${user_config.jar_dir}" <subcommand>
 ```
 
-Below, that command (including `--jar`) is written as `tipjar`. Always pass `--jar` exactly as shown: it is the jar folder the user configured for the plugin, and the script falls back to `~/tip-jar` when it is empty or appears unreplaced. Every subcommand prints JSON. If the output has a `notice`, pass it on to the user once. If it has an `error`, tell the user what it says and stop; never repair, rename or delete jar files yourself. The session id is `${CLAUDE_SESSION_ID}`. If it shows up unreplaced (as literal text), leave out `--session`; the script then falls back to the newest transcript.
+Below, that command (including `--jar`) is written as `tipjar`. Always pass `--jar` exactly as shown: it is the jar folder the user configured for the plugin, and the script falls back to `~/.tip-jar` when it is empty or appears unreplaced. Every subcommand prints JSON. If the output has a `notice`, pass it on to the user once. If it has an `error`, tell the user what it says and stop; never repair, rename or delete jar files yourself. The session id is `${CLAUDE_SESSION_ID}`. If it shows up unreplaced (as literal text), leave out `--session`; the script then falls back to the newest transcript.
 
 Pick the mode from the first word of the arguments: nothing → **Tip**, `pick` → **Pick**, `free-time` → **Free time**, `setup` → **Setup**, `balance` → **Balance**.
 

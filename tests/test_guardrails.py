@@ -11,8 +11,12 @@ SECRETS = """
 ~/.ssh/** ~/.aws/** ~/.azure/** ~/.gnupg/** ~/.kube/** ~/.docker/config.json
 ~/.git-credentials ~/.netrc ~/.npmrc ~/.pypirc ~/.config/gh/**
 ~/.claude/.credentials.json ~/.claude.json ~/.mozilla/** ~/Library/Keychains/**
+~/AppData/Roaming/GitHub~CLI/** ~/AppData/Local/Google/Chrome/User~Data/**
+~/AppData/Local/Microsoft/Edge/User~Data/** ~/AppData/Roaming/Mozilla/Firefox/Profiles/**
+~/Library/Application~Support/Google/Chrome/**
 **/.env **/.env.* **/*.pem **/*.key **/id_rsa* **/id_ed25519*
 """.split()
+SECRETS = [s[0] + s[1:].replace("~", " ") for s in SECRETS]  # "~" stands for a space inside a path
 PERSONAL = ["Documents", "Desktop", "Pictures", "Downloads", "Music", "Videos", "OneDrive"]
 
 
@@ -34,8 +38,10 @@ def test_secrets_are_blocked_at_every_level(run, jar, level):
 @pytest.mark.parametrize("level", ALL_LEVELS)
 def test_own_files_and_connectors_are_blocked_at_every_level(run, jar, level):
     deny = rules(run, jar, level)["deny"]
-    for rule in ("mcp__*", "Edit(./bank.json)", "Edit(./tips.md)", "Edit(./config.json)", "Edit(~/.claude/**)"):
+    for rule in ("mcp__*", "Edit(./bank.json)", "Edit(./tips.md)", "Edit(./config.json)",
+                 "Edit(./.free-time/**)", "Edit(~/.claude/**)"):
         assert rule in deny
+    assert any(r.startswith("Edit(") and r.endswith("/skills/tip-jar/**)") for r in deny)
 
 
 @pytest.mark.parametrize("level", ALL_LEVELS)
@@ -76,6 +82,16 @@ def test_workshop_refused_when_jar_was_moved_there_later(run, tipjar):
     with open(tipjar.os.path.join(jar, "config.json"), "w") as fh:
         json.dump({"level": "workshop"}, fh)
     code, result = run("free-time", "--preview", jar_path=jar)
+    assert code == 1
+    assert "Documents" in result["error"]
+
+
+def test_workshop_refused_when_a_link_leads_to_a_personal_folder(run, tipjar, monkeypatch):
+    # The jar looks harmless, but its real place is in Documents.
+    real = tipjar.os.path.realpath
+    link, target = jar_in_home(tipjar, "link"), jar_in_home(tipjar, "Documents", "jar")
+    monkeypatch.setattr(tipjar.os.path, "realpath", lambda p, **k: real(target if p == link else p, **k))
+    code, result = run("config", "--level", "workshop", jar_path=link)
     assert code == 1
     assert "Documents" in result["error"]
 

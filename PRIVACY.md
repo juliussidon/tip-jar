@@ -6,7 +6,7 @@ Tip Jar (the Claude Code plugins `tip-jar` and `tip-jar-lite`) runs entirely on 
 
 ## What the plugin reads
 - **Claude Code session transcripts** (`~/.claude/projects/…/*.jsonl`), only to count how many tokens a task used, on your computer.
-- **Its own jar folder** (`~/tip-jar` by default, or the folder you configured).
+- **Its own jar folder** (`~/.tip-jar` by default, or the folder you configured).
 
 ## What the plugin stores
 In your jar folder, on your computer only:
@@ -14,7 +14,7 @@ In your jar folder, on your computer only:
 - `config.json`: your free-time settings.
 - `journal/`, `workshop/` and `.free-time/`: what Claude makes during free time, and the last session's settings and result.
 
-These files stay until you delete them. Deleting the jar folder removes everything.
+These files stay until you delete them. Deleting the jar folder removes everything. If you used version 0.4.0 or older, also delete the old folder `~/.claude/tip-jar`.
 
 ## What the plugin sends
 **Nothing goes to the author, and there's no telemetry, analytics or server of any kind.**

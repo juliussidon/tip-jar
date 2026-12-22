@@ -116,3 +116,43 @@ def test_session_uses_the_saved_rules(run, jar, fake_claude):
     assert cmd[cmd.index("--permission-mode") + 1] == "dontAsk"
     with open(settings, encoding="utf-8") as fh:
         assert "Read(~/.ssh/**)" in json.load(fh)["permissions"]["deny"]
+
+
+@pytest.mark.parametrize("output", ["null", "[1, 2]", "not json", '{"usage": 5}'])
+def test_strange_output_is_a_problem_not_a_crash(run, fake_claude, output):
+    run("deposit", 50000)
+    fake_claude(lambda cmd, **kwargs: subprocess.CompletedProcess(cmd, 0, stdout=output, stderr=""))
+    code, result = run("free-time")
+    assert (code, result["measured_tokens"], result["balance"]) == (0, None, 50000)
+
+
+def test_bank_damaged_during_the_session_reports_the_cost(run, jar, fake_claude):
+    run("deposit", 50000)
+
+    def damage(cmd, **kwargs):
+        (jar / "bank.json").write_text("{", encoding="utf-8")
+        return answers(usage={"output_tokens": 1500})(cmd)
+    fake_claude(damage)
+    code, result = run("free-time")
+    assert code == 1
+    assert result["not_deducted_tokens"] == 1500
+
+
+def test_nothing_from_the_users_own_setup_is_loaded(run, fake_claude):
+    run("deposit", 50000)
+    run("config", "--max-usd", "1.5")
+    calls = fake_claude(answers(usage={"output_tokens": 1}))
+    run("free-time")
+    cmd = calls[0]
+    assert "--strict-mcp-config" in cmd
+    assert cmd[cmd.index("--setting-sources") + 1] == ""
+    assert cmd[cmd.index("--permission-prompts") + 1] == "none"
+    assert cmd[cmd.index("--max-budget-usd") + 1] == "1.5"
+
+
+def test_free_reign_without_acknowledgement_never_starts(run, jar, fake_claude):
+    run("deposit", 50000)
+    (jar / "config.json").write_text('{"level": "free"}', encoding="utf-8")
+    calls = fake_claude(answers(usage={"output_tokens": 1}))
+    code, result = run("free-time", "--confirm-free-reign")
+    assert (code, calls) == (1, [])

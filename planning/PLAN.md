@@ -106,6 +106,14 @@ back in one or two sentences. That sentence goes into `planning/NOTES.md`.
 - [x] Failing tests in `tests/test_jar_location.py`: new default, old jar copied once and kept, free time refused in any `.claude` folder.
 - [x] Fix, then one real session in a throwaway jar.
 
+### Task 5c: Independent review
+
+- [x] A fresh reviewer tried to break the branch and answered "not ready": 5 important findings, mostly in the jar copy.
+- [x] Fixed with failing tests first: copy also without a bank, no copy twice, failed copy explained, tip never half banked,
+  strange session output, cost reported when the bank cannot be updated, safety tests made stricter.
+- Left for later: a session timeout can take longer when `claude` is a `.cmd` file on Windows; wrong value types inside a
+  valid `bank.json` give a Python error (nothing is changed); a session killed from outside is not deducted.
+
 ### Task 6: Release
 
 - [x] README: tests badge, a short "Development" section, and wording that matches decisions 1 and 2.

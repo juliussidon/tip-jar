@@ -21,7 +21,7 @@
       "type": "directory",
       "title": "Jar folder",
       "description": "Where the tip jar keeps the bank, tip log, journal and workshop.",
-      "default": "~/tip-jar"
+      "default": "~/.tip-jar"
     }
   },
   "documentationUrl": "https://github.com/juliussidon/tip-jar#readme",

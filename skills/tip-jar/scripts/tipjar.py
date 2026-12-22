@@ -9,7 +9,7 @@ Subcommands (all print JSON to stdout):
   free-time  [--budget N] [--force] [--preview] [--confirm-free-reign]
 
 Data lives in the folder given with --jar (before the subcommand), or in
-~/tip-jar. Nothing else configures where it lives.
+~/.tip-jar. Nothing else configures where it lives.
 Only the Python standard library is used.
 """
 import argparse
@@ -21,6 +21,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 
@@ -49,25 +50,90 @@ def jar_home():
 
     Up to version 0.4.0 the default was ~/.claude/tip-jar. Claude Code never lets a
     session write inside a .claude folder, so free time could not save anything there.
-    That old default now means ~/tip-jar, and an existing old jar is copied over once.
+    That old default now means ~/.tip-jar, and an existing old jar is copied over once.
     """
     old = os.path.normpath(os.path.join(claude_home(), "tip-jar"))
     home = os.path.normpath(os.path.expanduser(JAR_OVERRIDE or old))
     if home == old:
-        home = os.path.join(HOME, "tip-jar")
-        if not os.path.exists(home) and os.path.exists(os.path.join(old, "bank.json")):
-            copy_old_jar(old, home)
+        home = os.path.join(HOME, ".tip-jar")
+        adopt_old_jar(old, home)
     for sub in ("journal", "workshop", ".free-time"):
         os.makedirs(os.path.join(home, sub), exist_ok=True)
     return home
 
 
-def copy_old_jar(old, new):
+copy_file = shutil.copy2
+
+
+def is_link(path):
+    return os.path.islink(path) or getattr(os.path, "isjunction", lambda p: False)(path)
+
+
+def files_in(folder):
+    """Relative paths of all files in a folder. Links are skipped: they may lead anywhere."""
+    found = []
+    for base, dirs, files in os.walk(folder):
+        dirs[:] = [d for d in dirs if not is_link(os.path.join(base, d))]
+        found += [os.path.relpath(os.path.join(base, f), folder)
+                  for f in files if not is_link(os.path.join(base, f))]
+    return found
+
+
+def remove_if_empty(folder):
+    """Remove a folder that holds nothing but empty folders. Returns False if it holds more."""
+    try:
+        for base, _, _ in os.walk(folder, topdown=False):
+            os.rmdir(base)  # refuses to remove anything that is not empty
+        return True
+    except OSError:
+        return False
+
+
+def adopt_old_jar(old, new):
+    """Copy the jar from the old default place, once. The old folder is only ever added to:
+    a note in it says the move is done, so a jar the user deletes later doesn't come back."""
     global NOTICE
-    # Copy next to the target first, so an interrupted copy never looks like a finished jar.
-    shutil.copytree(old, new + ".copying", dirs_exist_ok=True)
-    os.rename(new + ".copying", new)
-    NOTICE = "The jar now lives in %s. The old one in %s was copied and left as it was." % (new, old)
+    note = os.path.join(old, "MOVED.txt")
+    if os.path.exists(note) or not files_in(old):
+        return
+    if os.path.exists(new) and not remove_if_empty(new):
+        NOTICE = ("An older jar in %s was not copied, because %s is already in use. "
+                  "The older one is still there." % (old, new))
+    else:
+        skipped = copy_jar(old, new)
+        NOTICE = "The jar now lives in %s. It was copied from %s, which is still there." % (new, old)
+        if skipped:
+            NOTICE += " These workshop files could not be copied: " + ", ".join(skipped)
+    try:
+        with open(note, "w", encoding="utf-8") as fh:
+            fh.write(NOTICE + "\nTip Jar no longer uses this folder.\n")
+    except OSError:
+        pass  # worst case: the same notice appears again
+
+
+def copy_jar(old, new):
+    """Copy into a temporary folder and rename it at the end, so an interrupted copy never
+    looks like a finished jar. Returns the workshop files that could not be copied."""
+    tmp = tempfile.mkdtemp(prefix=".tip-jar-copy-", dir=HOME)
+    skipped = []
+    try:
+        for name in files_in(old):
+            target = os.path.join(tmp, name)
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            try:
+                copy_file(os.path.join(old, name), target)
+            except OSError:
+                if name.split(os.sep)[0] not in ("workshop", ".free-time"):
+                    raise  # bank, settings and journal must be complete
+                skipped.append(name)
+        os.rename(tmp, new)
+    except OSError as e:
+        shutil.rmtree(tmp, ignore_errors=True)
+        if os.path.exists(os.path.join(new, "bank.json")):
+            return []  # another Tip Jar command finished the same copy first
+        fail("The jar in %s could not be copied to %s. Nothing was changed there. "
+             "Fix the cause and try again, or choose another Jar folder." % (old, new), reason=str(e))
+    return skipped
 
 
 def jar_file(name):
@@ -257,8 +323,8 @@ DEFAULT_CONFIG = {
 }
 
 
-def load_json(path, default):
-    """Read a JSON object, filling gaps from default.
+def load_json(path, default, **extra):
+    """Read a JSON object, filling gaps from default. extra is added to the error message.
 
     Only a missing file means "start fresh". A file that exists but can't be
     read stops the script: carrying on would overwrite it with an empty one.
@@ -272,23 +338,27 @@ def load_json(path, default):
     except FileNotFoundError:
         pass
     except (OSError, ValueError) as e:
-        fail("%s can't be read, so nothing was changed. Repair the file, or rename it to start fresh."
-             % os.path.basename(path), path=path, reason=str(e))
+        fail("%s can't be read and was left as it is. Repair the file, or rename it to start fresh."
+             % os.path.basename(path), path=path, reason=str(e), **extra)
     merged = json.loads(json.dumps(default))  # a real copy, so the default stays untouched
     merged.update(data)
     return merged
 
 
-def save_json(path, data):
+def save_json(path, data, **extra):
     tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, indent=2, ensure_ascii=False)
-    os.replace(tmp, path)
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=2, ensure_ascii=False)
+        os.replace(tmp, path)
+    except OSError as e:
+        fail("%s can't be saved. Is it open in another program?" % os.path.basename(path),
+             path=path, reason=str(e), **extra)
 
 
-def load_bank():
+def load_bank(**extra):
     return load_json(jar_file("bank.json"),
-                     {"balance": 0, "total_tipped": 0, "total_spent": 0, "tips": [], "free_time": []})
+                     {"balance": 0, "total_tipped": 0, "total_spent": 0, "tips": [], "free_time": []}, **extra)
 
 
 def load_config():
@@ -330,7 +400,7 @@ def md_cell(text):
 def cmd_deposit(a):
     if a.amount <= 0:
         fail("amount must be positive")
-    bank = load_bank()
+    cfg, bank = load_config(), load_bank()  # read everything first, so a tip is banked fully or not at all
     tip = {"when": now(), "amount": a.amount, "task_tokens": a.task_tokens,
            "percent": a.percent, "summary": a.summary, "note": a.note}
     bank["tips"].append(tip)
@@ -346,7 +416,6 @@ def cmd_deposit(a):
     if a.note:
         details += ' - "%s"' % md_cell(a.note)
     append_log("| %s | tip | +%s | %s |" % (tip["when"], "{:,}".format(a.amount), details))
-    cfg = load_config()
     out({"ok": True, "deposited": a.amount, "balance": bank["balance"],
          "free_time_minimum": cfg["min_balance"],
          "free_time_ready": bank["balance"] >= cfg["min_balance"], "jar": jar_home()})
@@ -514,7 +583,7 @@ def refuse_workshop_in_personal_folder():
     rules win over allow rules, so a jar inside such a folder would be blocked too."""
     for p in PERSONAL:
         folder = p[:-3]  # without the "/**"
-        if inside(jar_home(), os.path.expanduser(folder)):
+        if inside(os.path.realpath(jar_home()), os.path.realpath(os.path.expanduser(folder))):
             fail("The Workshop level can't be used while the jar is inside your personal folder %s, "
                  "because that folder must stay blocked. Choose a Jar folder somewhere else, "
                  "or pick another level." % folder, jar=jar_home())
@@ -638,11 +707,13 @@ def cmd_free_time(a):
         result = json.loads(raw.strip().splitlines()[-1]) if raw.strip() else {}
     except ValueError:
         result = {}
+    if not isinstance(result, dict):
+        result = {}
     with open(jar_file(".free-time/last-result.json"), "w", encoding="utf-8") as fh:
         fh.write(raw)
 
     usage_note = None
-    if result.get("usage"):
+    if isinstance(result.get("usage"), dict):
         measured = usage_tokens(result["usage"])
     else:  # timed out or crashed: no final report, but the transcript may know
         measured = session_tokens(session_id)
@@ -651,7 +722,9 @@ def cmd_free_time(a):
                       "The session ended without a report. Usage was counted from its transcript.")
     entries = [os.path.basename(p) for p in glob.glob(os.path.join(jar_home(), "journal", "*.md"))
                if os.path.getmtime(p) >= started - 1]
-    bank = load_bank()  # read again: tips or another session may have changed it meanwhile
+    # If the bank can't be updated now, at least say what the session has used.
+    unpaid = {"not_deducted_tokens": measured, "session_id": session_id}
+    bank = load_bank(**unpaid)  # read again: tips or another session may have changed it meanwhile
     spent = max(0, min(measured or 0, bank["balance"]))
     bank["balance"] -= spent
     bank["total_spent"] += spent
@@ -659,7 +732,7 @@ def cmd_free_time(a):
                               "spent": spent, "entries": entries,
                               "session_id": session_id,
                               "cost_usd": result.get("total_cost_usd")})
-    save_json(jar_file("bank.json"), bank)
+    save_json(jar_file("bank.json"), bank, **unpaid)
     append_log("| %s | free time (%s) | -%s | %s |" % (
         now(), LEVELS[level]["title"], "{:,}".format(spent), md_cell(", ".join(entries) or "no journal entry")))
     out({
@@ -683,7 +756,7 @@ def cmd_free_time(a):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--jar", default="", help="jar folder (default ~/tip-jar)")
+    p.add_argument("--jar", default="", help="jar folder (default ~/.tip-jar)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     c = sub.add_parser("count", help="tokens used by the last task(s)")

@@ -57,7 +57,8 @@ Julius chose to refuse Workshop (1) and left the rest to Claude (2 to 5).
    inside it. Workshop refuses to run and says to move the jar.
 2. **Bug 3.** Count the tokens from the session's own transcript. If that is not possible, say
    "usage unknown" instead of 0.
-3. **Bug 7.** The default jar moves to `~/tip-jar`. An old jar is copied once and never deleted.
+3. **Bug 7.** The default jar moves to `~/.tip-jar` (not `~/tip-jar`, where a clone of this repo could be). An old jar is
+   copied once, never deleted, and gets a note so that it is not copied again.
 4. **Version 0.5.0** instead of 0.4.3, because the default location changes.
 5. **Damaged files** stop the script. It never repairs or replaces them by itself.
 
