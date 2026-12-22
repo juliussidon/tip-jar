@@ -262,7 +262,22 @@ def load_bank():
 
 
 def load_config():
-    return load_json(jar_file("config.json"), DEFAULT_CONFIG)
+    cfg = load_json(jar_file("config.json"), DEFAULT_CONFIG)
+    cfg["level"] = LEVEL_ALIASES.get(cfg["level"], cfg["level"])  # names used by older versions
+    return cfg
+
+
+def parse_max_usd(text):
+    """'none' or 0 means no ceiling (None). Anything that isn't a sensible amount is refused."""
+    if text.strip().lower() in ("none", ""):
+        return None
+    try:
+        amount = float(text)
+    except ValueError:
+        amount = -1
+    if not 0 <= amount < float("inf"):  # also false for nan
+        fail("--max-usd must be a positive amount or 'none', not '%s'" % text)
+    return amount or None
 
 
 def now():
@@ -338,8 +353,7 @@ FREE_REIGN_WARNING = (
 def cmd_config(a):
     cfg = load_config()
     if a.level:
-        if a.level == "free" and LEVEL_ALIASES.get(cfg.get("level"), cfg.get("level")) != "free" \
-                and not a.i_understand:
+        if a.level == "free" and cfg["level"] != "free" and not a.i_understand:
             out({"status": "needs_acknowledgement", "level": "free", "warning": FREE_REIGN_WARNING,
                  "how": "Show the warning to the user and ask them to confirm. Only if they explicitly "
                         "agree, run config again with --level free --i-understand."})
@@ -352,13 +366,14 @@ def cmd_config(a):
     if a.min_balance is not None:
         cfg["min_balance"] = max(0, a.min_balance)
     if a.max_usd is not None:
-        cfg["max_usd"] = None if a.max_usd.lower() in ("none", "0", "") else float(a.max_usd)
+        cfg["max_usd"] = parse_max_usd(a.max_usd)
     if a.model is not None:
         cfg["model"] = None if a.model.lower() in ("none", "") else a.model
     if a.protect is not None:
         cfg["protect"] = [os.path.normpath(os.path.expanduser(p)) for p in a.protect if p.strip()]
     if a.timeout_minutes is not None:
         cfg["timeout_minutes"] = a.timeout_minutes
+    require_known_level(cfg["level"])
     save_json(jar_file("config.json"), cfg)
     out({"ok": True, "config": cfg, "level": LEVELS[cfg["level"]]["title"]})
 
@@ -430,6 +445,12 @@ LEVELS = {
     },
 }
 LEVEL_ALIASES = {"free-reign": "free", "freereign": "free", "free_reign": "free", "restricted": "quiet"}
+
+
+def require_known_level(level):
+    if level not in LEVELS:
+        fail("unknown level in config.json: %s. Choose one with: config --level <%s>"
+             % (level, "|".join(LEVELS)))
 
 
 def path_rule(p):
@@ -509,10 +530,11 @@ def render_prompt(level, cfg, budget, balance):
 
 
 def cmd_free_time(a):
+    if a.budget is not None and a.budget <= 0:
+        fail("--budget must be more than 0. Leave it out to use the whole balance.")
     cfg, bank = load_config(), load_bank()
-    level = LEVEL_ALIASES.get(cfg["level"], cfg["level"])
-    if level not in LEVELS:
-        fail("unknown level in config.json: " + cfg["level"])
+    level = cfg["level"]
+    require_known_level(level)
     balance = bank["balance"]
     budget = min(a.budget or balance, balance)
     if not a.preview and balance <= 0:
