@@ -228,16 +228,25 @@ DEFAULT_CONFIG = {
 
 
 def load_json(path, default):
+    """Read a JSON object, filling gaps from default.
+
+    Only a missing file means "start fresh". A file that exists but can't be
+    read stops the script: carrying on would overwrite it with an empty one.
+    """
+    data = {}
     try:
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
-        if isinstance(default, dict):
-            merged = dict(default)
-            merged.update(data)
-            return merged
-        return data
-    except (OSError, ValueError):
-        return json.loads(json.dumps(default))
+        if not isinstance(data, dict):
+            raise ValueError("expected a JSON object")
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError) as e:
+        fail("%s can't be read, so nothing was changed. Repair the file, or rename it to start fresh."
+             % os.path.basename(path), path=path, reason=str(e))
+    merged = json.loads(json.dumps(default))  # a real copy, so the default stays untouched
+    merged.update(data)
+    return merged
 
 
 def save_json(path, data):
