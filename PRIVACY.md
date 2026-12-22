@@ -1,12 +1,12 @@
 # Privacy Policy: Tip Jar and Tip Jar Lite
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-22_
 
 Tip Jar (the Claude Code plugins `tip-jar` and `tip-jar-lite`) runs entirely on your own computer. The author collects no data at all.
 
 ## What the plugin reads
 - **Claude Code session transcripts** (`~/.claude/projects/…/*.jsonl`), only to count how many tokens a task used, on your computer.
-- **Its own jar folder** (`~/.claude/tip-jar` by default, or the folder you configured).
+- **Its own jar folder** (`~/tip-jar` by default, or the folder you configured).
 
 ## What the plugin stores
 In your jar folder, on your computer only:

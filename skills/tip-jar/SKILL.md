@@ -24,7 +24,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/tipjar.py" --jar "${user_config.jar_dir}" <
 python "${CLAUDE_SKILL_DIR}/scripts/tipjar.py" --jar "${user_config.jar_dir}" <subcommand>
 ```
 
-Below, that command (including `--jar`) is written as `tipjar`. Always pass `--jar` exactly as shown: it is the jar folder the user configured for the plugin, and the script falls back to `~/.claude/tip-jar` when it is empty or appears unreplaced. Every subcommand prints JSON. The session id is `${CLAUDE_SESSION_ID}`. If it shows up unreplaced (as literal text), leave out `--session`; the script then falls back to the newest transcript.
+Below, that command (including `--jar`) is written as `tipjar`. Always pass `--jar` exactly as shown: it is the jar folder the user configured for the plugin, and the script falls back to `~/tip-jar` when it is empty or appears unreplaced. Every subcommand prints JSON. If the output has a `notice`, pass it on to the user once. If it has an `error`, tell the user what it says and stop; never repair, rename or delete jar files yourself. The session id is `${CLAUDE_SESSION_ID}`. If it shows up unreplaced (as literal text), leave out `--session`; the script then falls back to the newest transcript.
 
 Pick the mode from the first word of the arguments: nothing → **Tip**, `pick` → **Pick**, `free-time` → **Free time**, `setup` → **Setup**, `balance` → **Balance**.
 
@@ -59,7 +59,7 @@ Free time runs as a **separate Claude Code session** that the script starts in t
    - `status: "empty"`: say so kindly and stop.
    - `status: "needs_confirmation"` (Free reign, every session): show the `warning` word for word as a quote (it starts with **⚠ This can change your system**), plus the budget. Then ask with AskUserQuestion: **"Start this Free reign session?"** (header `Confirm`). Options: `Yes, start Free reign` ("I have a backup and accept the risk") and `No, don't start` (description: "Nothing is spent. Choose another level with /tip-jar setup."). Only if the user picks `Yes, start Free reign`, run the same command again with `--confirm-free-reign`. Never add that flag on your own, and never carry a confirmation over from an earlier session or message.
 3. When it finishes, read the journal entries it lists. Then tell the user in a few lines: what that session chose and made (in your own words; it's another session of you, so don't claim to remember doing it), where it is, the measured tokens spent and the balance left. If `denied_actions` isn't empty, say what was blocked. Mention `resume_hint` for anyone who wants to see the whole session.
-4. If the status is `problem`, show `stderr` and `claude_said` briefly.
+4. If the status is `problem`, show `stderr` and `claude_said` briefly. If `usage_note` is set, pass it on.
 
 ## Setup (`setup`)
 

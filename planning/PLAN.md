@@ -1,6 +1,6 @@
 # Tip Jar Quality Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Automated tests on three operating systems, and six reproduced bugs fixed.
 
@@ -42,15 +42,15 @@ back in one or two sentences. That sentence goes into `planning/NOTES.md`.
 **Interfaces:**
 - Produces: fixture `tipjar` (freshly imported module with `HOME` and `JAR_OVERRIDE` in `tmp_path`); fixture `run(*args) -> tuple[int, dict]` (exit code, parsed JSON) which calls `main()`; helper `write_transcript(path, entries: list[dict])`.
 
-- [ ] Write the fixtures and these tests:
+- [x] Write the fixtures and these tests:
   - `test_same_message_id_counted_once`: two assistant lines with id `m1` and output 10 then 25 count as 25.
   - `test_cache_reads_not_in_total`: input 100, cache write 50, cache read 9000, output 20 gives `tokens == 170`.
   - `test_newest_prompt_is_ignored`: with a task and then the `/tip-jar` call, only the task is counted.
   - `test_tips_are_5_10_15_percent`: 1000 tokens gives `{"5": 50, "10": 100, "15": 150}`.
   - `test_half_written_last_line`: a cut-off JSON line at the end does not change the result.
-- [ ] Run `python -m pytest -v`. Expected: 5 passed. These describe behaviour that already works.
-- [ ] Change `usage_tokens` and `summarize` to include cache reads for a moment, run again, expect `test_cache_reads_not_in_total` to FAIL, then undo it. This proves the test can catch something.
-- [ ] Add the workflow for the versions in Global Constraints. Commit `test: cover token counting, run tests in CI`.
+- [x] Run `python -m pytest -v`. Expected: 5 passed. These describe behaviour that already works.
+- [x] Change `usage_tokens` and `summarize` to include cache reads for a moment, run again, expect `test_cache_reads_not_in_total` to FAIL, then undo it. This proves the test can catch something.
+- [x] Add the workflow for the versions in Global Constraints. Commit `test: cover token counting, run tests in CI`.
 
 ### Task 2: A damaged bank is never overwritten (bug 1)
 
@@ -58,10 +58,10 @@ back in one or two sentences. That sentence goes into `planning/NOTES.md`.
 
 **Files:** Modify `tipjar.py` (`load_json`, `load_bank`, `load_config`). Test `tests/test_bank.py`
 
-- [ ] Failing tests: `test_damaged_bank_is_refused` (cut-off JSON, then `deposit 100`: exit code 1, `error` names `bank.json`, file bytes unchanged) and `test_bank_that_is_a_list_is_refused` (`[]`, same expectations).
-- [ ] Passing test to keep: `test_missing_bank_starts_at_zero`.
-- [ ] `load_json(path, default)` returns the default only when the file does not exist. Unreadable or wrong type calls `fail(...)`.
-- [ ] Run, expect PASS. Commit `fix: never replace a damaged bank file`.
+- [x] Failing tests: `test_damaged_bank_is_refused` (cut-off JSON, then `deposit 100`: exit code 1, `error` names `bank.json`, file bytes unchanged) and `test_bank_that_is_a_list_is_refused` (`[]`, same expectations).
+- [x] Passing test to keep: `test_missing_bank_starts_at_zero`.
+- [x] `load_json(path, default)` returns the default only when the file does not exist. Unreadable or wrong type calls `fail(...)`.
+- [x] Run, expect PASS. Commit `fix: never replace a damaged bank file`.
 
 ### Task 3: Bad settings get a clear answer (bugs 4, 5, 6)
 
@@ -69,12 +69,12 @@ back in one or two sentences. That sentence goes into `planning/NOTES.md`.
 
 **Files:** Modify `tipjar.py` (`load_config`, `cmd_config`, `cmd_free_time`). Test `tests/test_config.py`
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `test_old_level_name_still_works`: config `{"level": "restricted"}`, then `config` gives `config.level == "quiet"`.
   - `test_bad_max_usd` with `abc`, `nan`, `-1`: exit code 1 and an `error`; config file unchanged.
   - `test_budget_must_be_positive` with `0` and `-5`: exit code 1 and an `error`.
-- [ ] Translate old names through `LEVEL_ALIASES` in `load_config()`. `--max-usd none` and `0` keep meaning "no ceiling".
-- [ ] Run, expect PASS. Commit `fix: validate budget, ceiling and level`.
+- [x] Translate old names through `LEVEL_ALIASES` in `load_config()`. `--max-usd none` and `0` keep meaning "no ceiling".
+- [x] Run, expect PASS. Commit `fix: validate budget, ceiling and level`.
 
 ### Task 4: The safety rules are tested (bug 2)
 
@@ -82,11 +82,11 @@ back in one or two sentences. That sentence goes into `planning/NOTES.md`.
 
 **Files:** Modify `tipjar.py` (`level_settings`, `cmd_config`, `cmd_free_time`). Test `tests/test_guardrails.py`
 
-- [ ] Tests that must hold at every level: each entry of `SECRETS` is denied for Read and Edit; `mcp__*`, `bank.json`, `config.json` and `~/.claude/**` are denied; a protected folder with spaces and umlauts is denied.
-- [ ] Failing test `test_workshop_refused_when_jar_is_in_personal_folder`: jar in `HOME/Documents/jar`, level `workshop`, then `free-time --preview` gives exit code 1 and an `error` naming the folder. (Follows decision 1 in the spec; change it if Julius picks the warning.)
-- [ ] Apply the same check in `config --level workshop`, so setup says it early.
-- [ ] Remove one entry from `SECRETS`, see a test fail, undo. Pin the expected list in the test for this to work.
-- [ ] Commit `fix: refuse Workshop when the jar sits in a personal folder`.
+- [x] Tests that must hold at every level: each entry of `SECRETS` is denied for Read and Edit; `mcp__*`, `bank.json`, `config.json` and `~/.claude/**` are denied; a protected folder with spaces and umlauts is denied.
+- [x] Failing test `test_workshop_refused_when_jar_is_in_personal_folder`: jar in `HOME/Documents/jar`, level `workshop`, then `free-time --preview` gives exit code 1 and an `error` naming the folder. (Follows decision 1 in the spec; change it if Julius picks the warning.)
+- [x] Apply the same check in `config --level workshop`, so setup says it early.
+- [x] Remove one entry from `SECRETS`, see a test fail, undo. Pin the expected list in the test for this to work.
+- [x] Commit `fix: refuse Workshop when the jar sits in a personal folder`.
 
 ### Task 5: Free time is paid for correctly (bug 3)
 
@@ -94,13 +94,20 @@ back in one or two sentences. That sentence goes into `planning/NOTES.md`.
 
 **Files:** Modify `tipjar.py` (`cmd_free_time`). Test `tests/test_free_time.py`
 
-- [ ] First check that `claude --help` lists `--session-id`. If not, use the "usage unknown" path only.
-- [ ] Tests with `subprocess.run` replaced: `test_usage_is_deducted` (input 1000, output 500: balance falls by 1500), `test_balance_never_negative` (bank reduced to 200 while running, usage 1500: balance 0), `test_free_reign_needs_confirmation` (without the flag nothing is started).
-- [ ] Failing tests: `test_timeout_counts_from_transcript` (timeout, transcript holds 700 tokens: `spent == 700`) and `test_timeout_without_transcript` (`measured_tokens` is `null`, status `problem`, message says usage is unknown).
-- [ ] Calculate `spent` from the bank as reloaded after the session, not before it.
-- [ ] Commit `fix: account for sessions that time out`.
+- [x] First check that `claude --help` lists `--session-id`. If not, use the "usage unknown" path only.
+- [x] Tests with `subprocess.run` replaced: `test_usage_is_deducted` (input 1000, output 500: balance falls by 1500), `test_balance_never_negative` (bank reduced to 200 while running, usage 1500: balance 0), `test_free_reign_needs_confirmation` (without the flag nothing is started).
+- [x] Failing tests: `test_timeout_counts_from_transcript` (timeout, transcript holds 700 tokens: `spent == 700`) and `test_timeout_without_transcript` (`measured_tokens` is `null`, status `problem`, message says usage is unknown).
+- [x] Calculate `spent` from the bank as reloaded after the session, not before it.
+- [x] Commit `fix: account for sessions that time out`.
+
+### Task 5b: Default jar outside `.claude` (bug 7, added while building)
+
+- [x] Confirm with real sessions: same rules, jar inside `.claude` is refused, jar elsewhere works. A narrower rule list does not help.
+- [x] Failing tests in `tests/test_jar_location.py`: new default, old jar copied once and kept, free time refused in any `.claude` folder.
+- [x] Fix, then one real session in a throwaway jar.
 
 ### Task 6: Release
 
-- [ ] README: tests badge, a short "Development" section, and wording that matches decisions 1 and 2.
-- [ ] Raise the version in `.claude-plugin/plugin.json` to 0.4.3. Push, wait for all six CI jobs to pass, merge, publish release notes.
+- [x] README: tests badge, a short "Development" section, and wording that matches decisions 1 and 2.
+- [x] Raise the version to 0.5.0.
+- [ ] Push, wait for all six CI jobs to pass, merge, publish release notes.

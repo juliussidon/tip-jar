@@ -1,6 +1,6 @@
-# Scope: tests, CI and six bug fixes
+# Scope: tests, CI and seven bug fixes
 
-Status: draft, waiting for Julius's approval. Written 2026-12-22 against commit b2b155b.
+Status: built on 2026-12-22, version 0.5.0. Written 2026-12-22 against commit b2b155b.
 
 ## Why
 
@@ -19,6 +19,7 @@ All six were reproduced on 2026-12-22 in a throwaway folder, not guessed from re
 | 3 | A free-time session that times out is recorded as costing 0 tokens. | README says actual usage is deducted |
 | 4 | `--budget 0` means "spend everything", `--budget -5` is accepted. | Opposite of what was asked |
 | 5 | `config.json` with the old level name `restricted` crashes `config`. | Setup cannot be opened |
+| 7 | **Found while building:** with the default jar in `~/.claude/tip-jar`, free time cannot save anything, because Claude Code blocks writing inside `.claude` folders. Confirmed with a real session. | The main feature fails in a default install |
 | 6 | `--max-usd abc` crashes with a Python error instead of a JSON message. | The skill reads JSON, so it cannot explain the problem |
 
 ## Goals
@@ -48,12 +49,17 @@ All six were reproduced on 2026-12-22 in a throwaway folder, not guessed from re
 3. **Split the script into modules first, then test.** Cleaner in the end, but changing untested code is the
    risky order. Tests first makes a later split safe.
 
-## Decisions for Julius
+## Decisions
+
+Julius chose to refuse Workshop (1) and left the rest to Claude (2 to 5).
 
 1. **Bug 2.** Claude Code's block rules win over allow rules, so we cannot block Documents and still allow a jar
-   inside it. Proposal: refuse Workshop in that case and say to move the jar. Alternative: allow it with a clear warning.
-2. **Bug 3.** Proposal: count the tokens from the session's own transcript. If that is not possible, say
+   inside it. Workshop refuses to run and says to move the jar.
+2. **Bug 3.** Count the tokens from the session's own transcript. If that is not possible, say
    "usage unknown" instead of 0.
+3. **Bug 7.** The default jar moves to `~/tip-jar`. An old jar is copied once and never deleted.
+4. **Version 0.5.0** instead of 0.4.3, because the default location changes.
+5. **Damaged files** stop the script. It never repairs or replaces them by itself.
 
 ## Done when
 

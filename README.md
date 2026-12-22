@@ -2,7 +2,7 @@
 
 ![Tip Jar: a Claude Code plugin to tip Claude for good work and give it free time](docs/social.png)
 
-[![Release](https://img.shields.io/github/v/release/juliussidon/tip-jar)](https://github.com/juliussidon/tip-jar/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-c07a32)](https://code.claude.com/docs/en/plugins)
+[![Release](https://img.shields.io/github/v/release/juliussidon/tip-jar)](https://github.com/juliussidon/tip-jar/releases) [![Tests](https://github.com/juliussidon/tip-jar/actions/workflows/tests.yml/badge.svg)](https://github.com/juliussidon/tip-jar/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-c07a32)](https://code.claude.com/docs/en/plugins)
 
 **Positive reinforcement for Claude Code.** When Claude did a task well, tip it a share of the tokens that task used. The tips go into a jar. Later you can give Claude *free time*: it spends the banked tokens on whatever it chooses, a poem, a tiny program or an idea it wants to think through, and saves the result to a journal.
 
@@ -20,7 +20,7 @@ Some people have built "whip" skills that threaten or punish the model. This is 
 - **Tip Jar** (this folder, recommended): exact token counts, with a small dependency-free Python script.
 - **[Tip Jar Lite](plugins/tip-jar-lite/)**: a minimal, code-free edition for Anthropic's plugin directory, which only accepts scripts and code-running plugins from verified publishers. Claude estimates the counts itself, and free time happens in the conversation as writing and thinking only (no guardrail levels).
 
-Both use the same jar, so you can switch at any time.
+Each edition keeps its own jar.
 
 ## Usage
 
@@ -63,7 +63,7 @@ Choose the level with `/tip-jar setup`:
 |---|---|---|---|---|
 | **Quiet** | read/write the jar only | none | none | `dontAsk`: only what is allowed |
 | **Standard** (default) | read/write the jar only | `python`/`py`/`node` only | search + read | `dontAsk` |
-| **Workshop** | read the whole PC, write the jar; personal folders blocked | any command, each checked by auto mode | search + read | `auto` |
+| **Workshop** | read the whole PC, write the jar; personal folders blocked (so the jar can't be inside one) | any command, each checked by auto mode | search + read | `auto` |
 | **Free reign** | read the whole PC, create anywhere, each outside action checked by auto mode | any command, each checked by auto mode, installs allowed | search + read | `auto` |
 
 At **every** level these are blocked outright by Claude Code: secrets (SSH and cloud keys, `.env` files, git and gh credentials, browser profiles, Claude's credentials), Claude's own configuration (`~/.claude`), the Tip Jar skill itself, the bank files, all MCP tools (so no email, browser control or connectors), and any folder you protect in setup. On top of that, the prompt sets rules that can't all be enforced by patterns: never change your existing files, nothing outward-facing (no messages, posts, git pushes, accounts or purchases), keep changes reversible, and log every change outside the jar together with how to undo it.
@@ -77,7 +77,7 @@ Honest limits: the file-tool rules are enforced, but a shell command or a progra
 
 ## How tokens are counted
 
-The skill reads the session transcript (`~/.claude/projects/<project>/<session>.jsonl`). It adds up the API usage of the previous prompt: input + cache-write + output tokens, with each API call counted once. **Cache reads are not counted.** They're cheap, re-read context and would inflate the number about 10×. Subagent transcripts aren't included yet. Free-time sessions are measured exactly from the usage Claude Code reports at the end. Local commands such as `/cost` in between are skipped.
+The skill reads the session transcript (`~/.claude/projects/<project>/<session>.jsonl`). It adds up the API usage of the previous prompt: input + cache-write + output tokens, with each API call counted once. **Cache reads are not counted.** They're cheap, re-read context and would inflate the number about 10×. Subagent transcripts aren't included yet. Free-time sessions are measured from the usage Claude Code reports at the end. If a session times out, its transcript is counted instead; if there is none, Tip Jar says the usage is unknown and deducts nothing. Local commands such as `/cost` in between are skipped.
 
 ## Install
 
@@ -96,7 +96,9 @@ The skill pre-approves only Read, Grep and Glob. The first time it runs its scri
 
 ## Where the jar lives
 
-By default the jar lives in `~/.claude/tip-jar/`. To put it somewhere else, set the plugin's **Jar folder** option with `/plugin configure tip-jar@tip-jar`. If you installed the skill by hand, change the `--jar` value in `SKILL.md`.
+By default the jar lives in `~/tip-jar/`. To put it somewhere else, set the plugin's **Jar folder** option with `/plugin configure tip-jar@tip-jar`. If you installed the skill by hand, change the `--jar` value in `SKILL.md`. Don't put it inside a `.claude` folder: Claude Code blocks writing there, so free time couldn't save anything.
+
+Up to version 0.4.0 the default was `~/.claude/tip-jar/`. An existing jar there is copied to `~/tip-jar/` once, and the old folder is left as it was.
 
 ```
 jar/
@@ -139,7 +141,18 @@ Tips and free time use your own Claude usage (subscription allowance or API cred
 Threats and punishment don't make a model better at a task. Clear feedback does. Tip Jar is the friendly alternative: positive reinforcement and a little time that belongs to Claude.
 
 **What's the difference between Tip Jar and Tip Jar Lite?**
-Tip Jar counts tokens exactly with a small Python script. Tip Jar Lite runs no code, so it can be listed in Anthropic's plugin directory. Claude estimates the counts, and free time is writing and thinking in the conversation. Both share the same jar.
+Tip Jar counts tokens exactly with a small Python script. Tip Jar Lite runs no code, so it can be listed in Anthropic's plugin directory. Claude estimates the counts, and free time is writing and thinking in the conversation. Each edition keeps its own jar.
+
+## Development
+
+The tests need no Claude account and never touch your real jar:
+
+```
+python -m pip install -r requirements-dev.txt
+python -m pytest
+```
+
+They run on Windows, macOS and Linux for every change.
 
 ## Related
 
