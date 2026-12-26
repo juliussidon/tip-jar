@@ -11,3 +11,6 @@ jar/workshop/**/.venv/
 jar/workshop/**/venv/
 .venv/
 .pytest_cache/
+
+# Claude Code rules stay local
+CLAUDE.md
