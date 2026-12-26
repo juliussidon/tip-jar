@@ -9,3 +9,6 @@ jar/.free-time/
 jar/workshop/**/node_modules/
 jar/workshop/**/.venv/
 jar/workshop/**/venv/
+
+# Claude Code rules stay local
+CLAUDE.md
