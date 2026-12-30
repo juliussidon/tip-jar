@@ -25,7 +25,7 @@ All six were reproduced on 2026-12-22 in a throwaway folder, not guessed from re
 ## Goals
 
 - Tests for counting, bank, config, permission rules and the free-time flow.
-- Tests run on every push, on Windows, macOS and Linux.
+- Tests run on every push on Windows and Linux, and weekly on macOS.
 - The six bugs fixed, each with a test that failed first.
 - A tests badge in the README and a release with notes.
 

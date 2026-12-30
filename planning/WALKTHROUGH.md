@@ -57,7 +57,7 @@ report, so the script now chooses the session ID itself and can find that sessio
 
 ## CI: `.github/workflows/tests.yml`
 
-GitHub starts six fresh computers (Windows, macOS, Linux, each with Python 3.11 and 3.14) and runs the same command.
+GitHub starts four fresh computers (Windows and Linux, each with Python 3.11 and 3.14) and runs the same command. Once a week it does the same on macOS.
 
 ## Check yourself
 

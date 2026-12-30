@@ -2,6 +2,9 @@ name: tests
 on:
   push:
   pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * 1"
 permissions:
   contents: read
 jobs:
@@ -9,8 +12,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Intel runner: jobs on macos-latest (arm64) were never picked up by GitHub.
-        os: [ubuntu-latest, windows-latest, macos-15-intel]
+        # GitHub has too few macOS runners by day: jobs are cancelled unstarted.
+        # So macOS runs weekly at night (UTC) and on demand, not on every push.
+        os: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '["macos-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
         python: ["3.11", "3.14"]
     runs-on: ${{ matrix.os }}
     steps:

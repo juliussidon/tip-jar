@@ -152,7 +152,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-They run on Windows, macOS and Linux for every change.
+They run on Windows and Linux for every change, and on macOS once a week.
 
 ## License
 

@@ -15,7 +15,7 @@
 - `skills/tip-jar/scripts/tipjar.py` uses the Python standard library only.
 - No test reads or writes the real home folder, and no test starts a real `claude`.
 - Every error the script reports on purpose is JSON with an `error` key and exit code 1.
-- CI runs Python 3.11 and 3.14 on ubuntu-latest, windows-latest and macos-15-intel.
+- CI runs Python 3.11 and 3.14 on ubuntu-latest and windows-latest for every push, and on macos-latest weekly and on demand.
 - Do not push before Task 4 is done (it closes the safety gap).
 
 ## Review Focus
