@@ -6,7 +6,7 @@
 
 **Positive reinforcement for Claude Code.** When Claude did a task well, tip it a share of the tokens that task used. The tips go into a jar. Later you can give Claude *free time*: it spends the banked tokens on whatever it chooses, a poem, a tiny program or an idea it wants to think through, and saves the result to a journal.
 
-Some people have built "whip" skills that threaten or punish the model. This is the opposite: a thank-you, plus a little time that belongs to Claude.
+It's a thank-you, plus a little time that belongs to Claude.
 
 **Quick start:**
 
@@ -135,15 +135,8 @@ No, and it shouldn't. Claude works just as hard without tips, and the skill tell
 **Does it cost extra?**
 Tips and free time use your own Claude usage (subscription allowance or API credits). Free time waits for a minimum balance, and you can set a hard cost ceiling per session.
 
-**Why not a "whip" skill?**
-Threats and punishment don't make a model better at a task. Clear feedback does. Tip Jar is the friendly alternative: positive reinforcement and a little time that belongs to Claude.
-
 **What's the difference between Tip Jar and Tip Jar Lite?**
 Tip Jar counts tokens exactly with a small Python script. Tip Jar Lite runs no code, so it can be listed in Anthropic's plugin directory. Claude estimates the counts, and free time is writing and thinking in the conversation. Both share the same jar.
-
-## Related
-
-[claude-free-time](https://github.com/AaronBergman/claude-free-time) by Aaron Bergman gives unused subscription allowance to Claude as sandboxed free time before the weekly reset. Tip Jar is the tipped, earned-by-good-work version, and the two fit together well.
 
 ## License
 

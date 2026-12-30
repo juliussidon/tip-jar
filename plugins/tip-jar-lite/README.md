@@ -50,6 +50,4 @@ The jar lives in the plugin's own data folder, which Claude Code provides. It co
 
 Security reports: see [SECURITY.md](https://github.com/juliussidon/tip-jar/blob/main/SECURITY.md).
 
-Related: [claude-free-time](https://github.com/AaronBergman/claude-free-time) by Aaron Bergman gives unused subscription allowance to Claude as sandboxed free time.
-
 License: MIT
