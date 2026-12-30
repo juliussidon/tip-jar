@@ -2,7 +2,7 @@
 
 > **This is the minimal edition of Tip Jar.** It runs no code and only writes into its own data folder. A separate full edition with exact token counts and more free-time options is described on the project page: https://github.com/juliussidon/tip-jar
 
-**Positive reinforcement for Claude Code.** When Claude did a task well, tip it a share of the tokens that task used. The tips go into a jar. Later you can give Claude *free time*: it spends the banked tokens writing or thinking about whatever it chooses, a poem, a story or an idea, and saves the result to a journal. Some people have built "whip" skills that threaten or punish the model. This is the opposite.
+**Positive reinforcement for Claude Code.** When Claude did a task well, tip it a share of the tokens that task used. The tips go into a jar. Later you can give Claude *free time*: it spends the banked tokens writing or thinking about whatever it chooses, a poem, a story or an idea, and saves the result to a journal.
 
 ## Usage
 
